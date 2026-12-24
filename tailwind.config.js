@@ -4,32 +4,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        bone: '#F3F1EC',
-        stone: '#E5E1D8',
-        obsidian: '#0A0A0A',
-        charcoal: '#141416',
-        crimson: '#C81E1E',
-        ink: '#1A1A1A',
+        bone: '#F4F2EE',
+        paper: '#FAF9F6',
+        carbon: '#0E0C0B',
+        charcoal: '#191614',
+        oxblood: '#8B1E24',
+        ink: '#141210',
+        stone: '#5D5852',
       },
       fontFamily: {
-        display: ['"Anton"', 'sans-serif'],
-        avant: ['"Syne"', 'sans-serif'],
-        sans: ['"Space Grotesk"', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'monospace'],
+        sans: ['"Public Sans"', 'system-ui', '-apple-system', 'sans-serif'],
       },
       letterSpacing: {
-        editorial: '-0.03em',
-        micro: '0.18em',
-      },
-      animation: {
-        'spin-slow': 'spin 22s linear infinite',
-        marquee: 'marquee 30s linear infinite',
-      },
-      keyframes: {
-        marquee: {
-          '0%': { transform: 'translateX(0%)' },
-          '100%': { transform: 'translateX(-50%)' },
-        },
+        title: '-0.025em',
+        display: '-0.03em',
       },
     },
   },

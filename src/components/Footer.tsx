@@ -1,125 +1,78 @@
 import React from 'react';
-import { ArrowUpRight, Instagram, MessageCircle, Send } from 'lucide-react';
-import {
-  BARBER_CONFIG,
-  buildTelegramUrl,
-  buildWhatsAppUrl,
-  type Lang,
-} from '../config/barber';
+import { BARBER_CONFIG, type Lang } from '../config/barber';
 import { TRANSLATIONS } from '../i18n/translations';
-import { SigilDivider } from './TattooOrnaments';
 
 interface FooterProps {
   lang: Lang;
+  onToggleLang: (lang: Lang) => void;
   onOpenBooking: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ lang, onOpenBooking }) => {
+export const Footer: React.FC<FooterProps> = ({ lang, onToggleLang, onOpenBooking }) => {
   const t = TRANSLATIONS[lang].footer;
-  const quickMsg =
-    lang === 'es'
-      ? 'Hola Andrew! Quiero consultar disponibilidad para un corte en BLANC 011.'
-      : 'Hey Andrew! Checking availability for a cut at BLANC 011.';
 
   return (
-    <>
-      <footer className="bg-[#0A0A0A] text-[#F3F1EC] pt-16 pb-28 md:pb-12 border-t border-[#F3F1EC]/10">
-        <div className="max-w-[1440px] mx-auto px-4 md:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#F3F1EC]/15">
-            <div className="md:col-span-6">
-              <p className="font-mono text-[10px] tracking-[0.24em] text-[#C81E1E]">
-                {BARBER_CONFIG.brand.city.toUpperCase()} · {BARBER_CONFIG.brand.coordinates}
+    <footer className="dark-zone bg-[#0E0C0B] text-[#F2EFE9] py-14 sm:py-16">
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+        <div className="flex flex-col gap-8 border-b border-[#F2EFE9]/14 pb-10 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-start gap-4">
+            {/* Single subtle fine-line ink cross mark — only decorative ink accent on the page */}
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              className="mt-1 shrink-0 text-[#F2EFE9]/75"
+            >
+              <path d="M12 2v20M2 12h20" stroke="currentColor" strokeWidth="1" />
+              <circle cx="12" cy="12" r="2" fill="#8B1E24" />
+            </svg>
+            <div>
+              <p className="text-[1.25rem] font-[660] tracking-[-0.025em]">Blanc 011</p>
+              <p className="mt-1 max-w-[36ch] text-[0.9375rem] text-[#A8A29A]">
+                {t.description}
               </p>
-              <p className="mt-3 text-sm md:text-base text-[#F3F1EC]/75 max-w-md leading-relaxed">
-                {t.tagline}
-              </p>
-              <p className="mt-4 font-mono text-[10px] tracking-[0.16em] text-[#F3F1EC]/45">
-                {t.configNote}
-              </p>
-            </div>
-
-            <div className="md:col-span-6 flex flex-col sm:flex-row md:justify-end gap-8 md:gap-14">
-              <div>
-                <p className="font-mono text-[10px] tracking-[0.22em] text-[#F3F1EC]/45 mb-3">
-                  INSTAGRAM
-                </p>
-                <div className="flex flex-col gap-2 font-mono text-xs">
-                  <a
-                    href={BARBER_CONFIG.brand.instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 hover:text-[#C81E1E] transition-colors"
-                  >
-                    <Instagram className="w-3.5 h-3.5" />
-                    {BARBER_CONFIG.brand.handle}
-                  </a>
-                  <a
-                    href={BARBER_CONFIG.brand.personalInstagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 hover:text-[#C81E1E] transition-colors"
-                  >
-                    <Instagram className="w-3.5 h-3.5" />
-                    {BARBER_CONFIG.brand.personalHandle}
-                  </a>
-                </div>
-              </div>
-
-              <div>
-                <p className="font-mono text-[10px] tracking-[0.22em] text-[#F3F1EC]/45 mb-3">
-                  {t.directLine}
-                </p>
-                <div className="flex flex-col gap-2 font-mono text-xs">
-                  <a
-                    href={buildWhatsAppUrl(quickMsg)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 hover:text-[#22C55E] transition-colors"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    WhatsApp
-                  </a>
-                  <a
-                    href={buildTelegramUrl(quickMsg)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 hover:text-[#38BDF8] transition-colors"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    Telegram
-                  </a>
-                </div>
-              </div>
             </div>
           </div>
 
-          <SigilDivider light className="my-10" />
-
-          {/* Edge-to-edge Bershka Wordmark */}
-          <div className="overflow-hidden select-none text-center">
-            <p className="font-display text-[clamp(4.4rem,18vw,15rem)] leading-[0.82] tracking-[-0.03em] text-[#F3F1EC] uppercase">
-              BLANC 011
-            </p>
-          </div>
-
-          <div className="mt-8 pt-4 border-t border-[#F3F1EC]/10 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[10px] tracking-[0.18em] text-[#F3F1EC]/45">
-            <span>{t.rights}</span>
-            <span>{BARBER_CONFIG.brand.barberName.toUpperCase()}</span>
+          <div className="flex flex-wrap items-center gap-5">
+            <a
+              href={BARBER_CONFIG.brand.instagramUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[0.9rem] text-[#D7D2CB] hover:text-white"
+            >
+              {BARBER_CONFIG.brand.handle}
+            </a>
+            <button
+              type="button"
+              onClick={onOpenBooking}
+              className="ts-button ts-button-light"
+            >
+              {t.book}
+            </button>
           </div>
         </div>
-      </footer>
 
-      {/* Mobile Sticky Bottom CTA */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 p-3 bg-[#0A0A0A]/92 backdrop-blur-md border-t border-[#F3F1EC]/15">
-        <button
-          type="button"
-          onClick={onOpenBooking}
-          className="w-full py-3.5 px-5 bg-[#C81E1E] text-[#F3F1EC] font-mono text-xs font-semibold tracking-[0.2em] flex items-center justify-between"
-        >
-          <span>{t.stickyBook}</span>
-          <ArrowUpRight className="w-4 h-4" />
-        </button>
+        <div className="mt-7 flex flex-col gap-4 text-[0.8125rem] text-[#A8A29A] sm:flex-row sm:items-center sm:justify-between">
+          <p>{t.rights}</p>
+          <div className="flex items-center gap-4">
+            {(['es', 'en'] as Lang[]).map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => onToggleLang(code)}
+                className={`uppercase transition-colors ${
+                  lang === code ? 'text-[#F2EFE9] font-medium' : 'text-[#A8A29A] hover:text-[#F2EFE9]'
+                }`}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
-    </>
+    </footer>
   );
 };

@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, CalendarCheck, Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Menu, X } from 'lucide-react';
 import type { Lang } from '../config/barber';
 import { TRANSLATIONS } from '../i18n/translations';
-import { RazorStar } from './TattooOrnaments';
 
 interface NavbarProps {
   lang: Lang;
@@ -22,169 +21,196 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const t = TRANSLATIONS[lang].nav;
   const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      setScrolled(window.scrollY > window.innerHeight * 0.65);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const navLinks = [
-    { href: '#lookbook', label: t.lookbook },
+    { href: '#cuts', label: t.cuts },
     { href: '#services', label: t.services },
-    { href: '#backstage', label: t.backstage },
-    { href: '#studio', label: t.studio },
+    { href: '#vip', label: t.vip },
+    { href: '#hours', label: t.hours },
   ];
 
+  const surfaceClass = scrolled
+    ? 'bg-[#F4F2EE] text-[#141210] border-b border-[#141210]/15'
+    : 'bg-[#0E0C0B] text-[#F2EFE9] border-b border-[#F2EFE9]/12';
+
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? 'bg-[#F3F1EC]/92 backdrop-blur-md border-b border-[#0A0A0A]/15'
-          : 'bg-[#F3F1EC]/80 backdrop-blur-sm border-b border-[#0A0A0A]/10'
-      }`}
-    >
-      <div className="max-w-[1440px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Brand mark */}
-        <a
-          href="#top"
-          data-cursor="011"
-          className="flex items-center gap-2 group shrink-0"
-        >
-          <RazorStar className="w-3.5 h-3.5 text-[#0A0A0A] group-hover:rotate-45 transition-transform duration-300" />
-          <span className="font-display text-xl md:text-2xl tracking-tight leading-none text-[#0A0A0A]">
-            BLANC
-          </span>
-          <span className="font-mono text-[11px] font-medium px-1.5 py-0.5 border border-[#0A0A0A]/25 text-[#0A0A0A] leading-none">
-            011
-          </span>
-        </a>
-
-        {/* Desktop Links */}
-        <nav className="hidden lg:flex items-center gap-8" aria-label="Primary">
-          {navLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              data-cursor="GO"
-              className="font-mono text-[11px] font-medium tracking-[0.2em] text-[#0A0A0A]/75 hover:text-[#0A0A0A] transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[1px] after:bg-[#0A0A0A] hover:after:w-full after:transition-all after:duration-200"
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-
-        {/* Actions */}
-        <div className="flex items-center gap-2.5 md:gap-3">
-          {/* ES / EN switcher */}
-          <div
-            className="flex items-center border border-[#0A0A0A]/20 p-0.5 bg-[#F3F1EC]"
-            role="group"
-            aria-label="Language switcher"
+    <>
+      <header
+        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${surfaceClass}`}
+      >
+        <div className="mx-auto flex h-[70px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
+          {/* Brand wordmark outside menu */}
+          <a
+            href="#top"
+            rel="home"
+            className="text-[1.125rem] font-[680] tracking-[-0.025em] whitespace-nowrap shrink-0"
           >
-            {(['es', 'en'] as Lang[]).map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => onToggleLang(code)}
-                data-cursor={code.toUpperCase()}
-                className={`px-2 py-1 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase transition-colors ${
-                  lang === code
-                    ? 'bg-[#0A0A0A] text-[#F3F1EC]'
-                    : 'text-[#0A0A0A]/60 hover:text-[#0A0A0A]'
-                }`}
-              >
-                {code}
-              </button>
-            ))}
-          </div>
+            Blanc 011
+          </a>
 
-          {/* My bookings badge */}
-          {bookingCount > 0 && (
+          {/* Primary desktop nav links */}
+          <nav aria-label="Main" className="hidden md:flex items-center gap-7 lg:gap-9">
+            {navLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="text-[0.95rem] font-medium opacity-80 transition-opacity hover:opacity-100 whitespace-nowrap"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          {/* Right actions */}
+          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+            {/* Language switcher */}
+            <div
+              className={`hidden sm:flex items-center rounded-md border p-0.5 text-[0.8rem] font-medium ${
+                scrolled ? 'border-[#141210]/15' : 'border-[#F2EFE9]/20'
+              }`}
+              role="group"
+              aria-label="Language"
+            >
+              {(['es', 'en'] as Lang[]).map((code) => {
+                const active = lang === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => onToggleLang(code)}
+                    className={`rounded-[4px] px-2.5 py-1 uppercase transition-colors ${
+                      active
+                        ? scrolled
+                          ? 'bg-[#141210] text-[#F4F2EE]'
+                          : 'bg-[#F2EFE9] text-[#0E0C0B]'
+                        : 'opacity-65 hover:opacity-100'
+                    }`}
+                  >
+                    {code}
+                  </button>
+                );
+              })}
+            </div>
+
+            {bookingCount > 0 && (
+              <button
+                type="button"
+                onClick={onOpenMyBookings}
+                className="hidden lg:inline-flex items-center text-[0.9rem] font-medium opacity-85 hover:opacity-100 whitespace-nowrap"
+              >
+                {t.myBookings} ({bookingCount})
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={onOpenMyBookings}
-              data-cursor="PASS"
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 border border-[#0A0A0A]/25 hover:border-[#0A0A0A] text-[#0A0A0A] font-mono text-[10px] font-medium tracking-[0.15em] transition-colors"
+              onClick={onOpenBooking}
+              className={`hidden sm:inline-flex items-center justify-center rounded-[6px] px-4 py-2 text-[0.9rem] font-medium transition-colors whitespace-nowrap ${
+                scrolled
+                  ? 'bg-[#141210] text-[#F4F2EE] hover:bg-[#2B2623]'
+                  : 'bg-[#F2EFE9] text-[#0E0C0B] hover:bg-white'
+              }`}
             >
-              <CalendarCheck className="w-3.5 h-3.5" />
-              <span>{t.myBookings}</span>
-              <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#C81E1E] text-[#F3F1EC] text-[9px] font-bold">
-                {bookingCount}
-              </span>
+              {t.book}
             </button>
-          )}
 
-          {/* Primary Book button */}
-          <button
-            type="button"
-            onClick={onOpenBooking}
-            data-cursor="BOOK"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[#0A0A0A] text-[#F3F1EC] hover:bg-[#C81E1E] transition-colors duration-200 font-mono text-[11px] font-semibold tracking-[0.18em] shrink-0"
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#22C55E] opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#22C55E]" />
-            </span>
-            <span>{t.book}</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Mobile Menu Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="lg:hidden inline-flex items-center justify-center w-9 h-9 border border-[#0A0A0A]/20 text-[#0A0A0A]"
-            aria-label="Toggle menu"
-          >
-            {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
+            {/* Mobile menu toggle */}
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label={menuOpen ? t.closeMenu : t.openMenu}
+              aria-expanded={menuOpen}
+              className="inline-flex h-11 w-11 items-center justify-center md:hidden"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* Mobile Dropdown */}
+      {/* Mobile full-width dropdown sheet */}
       <AnimatePresence>
-        {mobileOpen && (
+        {menuOpen && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="lg:hidden overflow-hidden bg-[#0A0A0A] text-[#F3F1EC] border-t border-[#F3F1EC]/10"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-x-0 top-[70px] z-40 border-b border-[#141210]/15 bg-[#F4F2EE] px-5 pb-7 pt-5 text-[#141210] shadow-lg md:hidden"
           >
-            <div className="px-5 py-6 flex flex-col gap-4">
-              {navLinks.map((link, idx) => (
+            <nav aria-label="Mobile" className="flex flex-col divide-y divide-[#141210]/10">
+              {navLinks.map((item) => (
                 <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-between py-2 border-b border-[#F3F1EC]/10 font-display text-2xl tracking-wide"
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="py-3.5 text-[1.1rem] font-medium"
                 >
-                  <span>{link.label}</span>
-                  <span className="font-mono text-[11px] text-[#F3F1EC]/45">0{idx + 1}</span>
+                  {item.label}
                 </a>
               ))}
               {bookingCount > 0 && (
                 <button
                   type="button"
                   onClick={() => {
-                    setMobileOpen(false);
+                    setMenuOpen(false);
                     onOpenMyBookings();
                   }}
-                  className="flex items-center justify-between py-2 border-b border-[#F3F1EC]/10 font-mono text-xs tracking-[0.2em] text-[#F3F1EC]/85"
+                  className="py-3.5 text-left text-[1.1rem] font-medium"
                 >
-                  <span>{t.myBookings}</span>
-                  <span className="px-2 py-0.5 bg-[#C81E1E] text-[#F3F1EC] text-[10px]">
-                    {bookingCount}
-                  </span>
+                  {t.myBookings} ({bookingCount})
                 </button>
               )}
+            </nav>
+
+            <div className="mt-5 flex items-center justify-between gap-4">
+              <div className="flex items-center rounded-md border border-[#141210]/20 p-0.5 text-[0.85rem] font-medium">
+                {(['es', 'en'] as Lang[]).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => onToggleLang(code)}
+                    className={`rounded-[4px] px-3 py-1.5 uppercase ${
+                      lang === code ? 'bg-[#141210] text-[#F4F2EE]' : 'text-[#5D5852]'
+                    }`}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenBooking();
+                }}
+                className="ts-button ts-button-dark flex-1"
+              >
+                {t.book}
+              </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </>
   );
 };

@@ -37,7 +37,7 @@ export function buildBookingMessage(
     t.header,
     '────────────────────────',
     `${t.ticket}: ${booking.id}`,
-    `${t.service}: ${service ? service.name[lang] : booking.serviceId} (${service?.code ?? ''})`,
+    `${t.service}: ${service ? service.name[lang] : booking.serviceId}`,
   ];
 
   if (addons.length > 0) {

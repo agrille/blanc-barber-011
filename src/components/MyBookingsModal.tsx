@@ -1,6 +1,6 @@
-import React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { MessageCircle, Send, Trash2, X } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { X } from 'lucide-react';
 import {
   BARBER_CONFIG,
   buildTelegramUrl,
@@ -27,6 +27,16 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
   onCancelBooking,
 }) => {
   const t = TRANSLATIONS[lang].myBookings;
+  const reduced = useReducedMotion();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   return (
     <AnimatePresence>
@@ -41,87 +51,92 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: reduced ? 0 : 0.2 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#0A0A0A]/75 backdrop-blur-sm"
+            className="absolute inset-0 bg-[#0E0C0B]/65 backdrop-blur-[2px]"
           />
 
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            className="relative z-10 w-full max-w-lg bg-[#F3F1EC] border border-[#0A0A0A] shadow-2xl overflow-hidden"
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.98 }}
+            transition={{ duration: 0.22 }}
+            className="relative z-10 flex max-h-[85vh] w-full max-w-[520px] flex-col rounded-[8px] bg-[#FAF9F6] text-[#141210] shadow-2xl"
           >
-            <div className="px-6 py-4 bg-[#0A0A0A] text-[#F3F1EC] flex items-center justify-between">
-              <h2 className="font-display text-2xl uppercase tracking-wide">{t.title}</h2>
+            <div className="flex items-center justify-between border-b border-[#141210]/12 px-6 py-4">
+              <h2 className="text-[1.25rem] font-[630] tracking-[-0.02em]">{t.title}</h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label={t.close}
-                className="w-8 h-8 border border-[#F3F1EC]/25 hover:bg-[#F3F1EC] hover:text-[#0A0A0A] flex items-center justify-center transition-colors"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#141210]/70 hover:bg-[#141210]/8 hover:text-[#141210]"
               >
-                <X className="w-4 h-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="p-6 max-h-[70vh] overflow-y-auto space-y-3">
+            <div className="flex-1 overflow-y-auto px-6 py-5">
               {bookings.length === 0 ? (
-                <p className="font-mono text-xs text-[#0A0A0A]/60 text-center py-8">{t.empty}</p>
+                <p className="py-10 text-center text-[0.95rem] text-[#5D5852]">{t.empty}</p>
               ) : (
-                bookings.map((b) => {
-                  const svc = BARBER_CONFIG.services.find((s) => s.id === b.serviceId);
-                  const msg = buildMessageFromStored(b, lang);
-                  return (
-                    <div
-                      key={b.id}
-                      className="p-4 border border-[#0A0A0A]/25 bg-white space-y-3"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <span className="font-mono text-[10px] font-semibold text-[#C81E1E]">
-                            {b.id}
+                <ul className="divide-y divide-[#141210]/12">
+                  {bookings.map((booking) => {
+                    const svc = BARBER_CONFIG.services.find((s) => s.id === booking.serviceId);
+                    const msg = buildMessageFromStored(booking, lang);
+                    return (
+                      <li key={booking.id} className="py-4 first:pt-0">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <p className="text-[1rem] font-[600]">
+                            {svc ? svc.name[lang] : booking.serviceId}
+                          </p>
+                          <span className="tabular-nums text-[0.95rem] font-[600]">
+                            {booking.totalPriceEur} €
                           </span>
-                          <p className="font-display text-xl uppercase leading-tight">
-                            {svc ? svc.name[lang] : b.serviceId}
-                          </p>
-                          <p className="font-mono text-[11px] text-[#0A0A0A]/65 mt-0.5 uppercase">
-                            {formatReadableDate(b.dateISO, lang)} · {b.slot} · {b.totalPriceEur}
-                            {BARBER_CONFIG.currency}
-                          </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => onCancelBooking(b.id)}
-                          title={t.cancel}
-                          className="p-2 border border-[#0A0A0A]/15 text-[#0A0A0A]/60 hover:text-[#C81E1E] hover:border-[#C81E1E] transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <a
-                          href={buildWhatsAppUrl(msg)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="py-2 px-3 bg-[#0A0A0A] text-[#F3F1EC] hover:bg-[#16A34A] transition-colors font-mono text-[10px] font-semibold tracking-[0.14em] inline-flex items-center justify-center gap-1.5"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                          {t.reopenWa}
-                        </a>
-                        <a
-                          href={buildTelegramUrl(msg)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="py-2 px-3 border border-[#0A0A0A] text-[#0A0A0A] hover:bg-[#0284C7] hover:text-white hover:border-[#0284C7] transition-colors font-mono text-[10px] font-semibold tracking-[0.14em] inline-flex items-center justify-center gap-1.5"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          {t.reopenTg}
-                        </a>
-                      </div>
-                    </div>
-                  );
-                })
+                        <p className="mt-1 tabular-nums text-[0.875rem] text-[#5D5852]">
+                          {formatReadableDate(booking.dateISO, lang)} · {booking.slot} ·{' '}
+                          {booking.id}
+                        </p>
+                        <div className="mt-3 flex flex-wrap items-center gap-4 text-[0.85rem]">
+                          <a
+                            href={buildWhatsAppUrl(msg)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium underline underline-offset-4 hover:text-[#8B1E24]"
+                          >
+                            {t.reopenWa}
+                          </a>
+                          <a
+                            href={buildTelegramUrl(msg)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium underline underline-offset-4 hover:text-[#8B1E24]"
+                          >
+                            {t.reopenTg}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => onCancelBooking(booking.id)}
+                            className="ml-auto text-[#8B1E24] hover:underline"
+                          >
+                            {t.cancel}
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
+            </div>
+
+            <div className="border-t border-[#141210]/12 px-6 py-4 text-right">
+              <button
+                type="button"
+                onClick={onClose}
+                className="ts-button ts-button-outline-dark"
+              >
+                {t.close}
+              </button>
             </div>
           </motion.div>
         </div>

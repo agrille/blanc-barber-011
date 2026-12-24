@@ -4,31 +4,39 @@ export const TRANSLATIONS: Record<
   Lang,
   {
     nav: {
-      lookbook: string;
+      cuts: string;
       services: string;
-      backstage: string;
-      studio: string;
-      book: string;
+      vip: string;
+      hours: string;
       myBookings: string;
+      book: string;
+      openMenu: string;
+      closeMenu: string;
     };
     hero: {
-      eyebrow: string;
-      titleLine1: string;
-      titleLine2: string;
-      titleLine3: string;
-      manifesto: string;
+      title: string;
+      subtitle: string;
       primaryCta: string;
       secondaryCta: string;
-      nextSlotLabel: string;
-      today: string;
-      stampText: string;
-      specLine: string;
-      scrollHint: string;
+      imageAltMain: string;
+      imageAltPortrait: string;
     };
-    marquee: string[];
+    craft: {
+      heading: string;
+      body: string;
+      caption: string;
+      noteOne: string;
+      noteTwo: string;
+      cta: string;
+    };
     lookbook: {
-      eyebrow: string;
-      title: string;
+      heading: string;
+      subtitle: string;
+      bookCut: string;
+      minLabel: string;
+    };
+    services: {
+      heading: string;
       subtitle: string;
       filters: {
         all: string;
@@ -37,48 +45,56 @@ export const TRANSLATIONS: Record<
         crop: string;
         vip: string;
       };
-      bookLook: string;
-    };
-    services: {
-      eyebrow: string;
-      title: string;
-      subtitle: string;
-      select: string;
-      addonsTitle: string;
-      addonsSubtitle: string;
-      vipNote: string;
+      choose: string;
+      addonsHeading: string;
+      addonsNote: string;
+      vipUpgradeNote: string;
       minLabel: string;
     };
     backstage: {
-      eyebrow: string;
-      title: string;
+      heading: string;
       subtitle: string;
-      followBarber: string;
-      followPersonal: string;
-      tag: string;
+      studioTitle: string;
+      studioBody: string;
+      studioFacts: string[];
+      vipTitle: string;
+      vipBody: string;
+      vipFacts: string[];
+      bookStudio: string;
+      bookVip: string;
     };
-    studio: {
-      eyebrow: string;
-      title: string;
+    scene: {
+      heading: string;
       subtitle: string;
-      privacyNote: string;
-      modes: {
-        studioTag: string;
-        studioTitle: string;
-        studioDesc: string;
-        studioPerks: string[];
-        vipTag: string;
-        vipTitle: string;
-        vipDesc: string;
-        vipPerks: string[];
+      colVenue: string;
+      colRole: string;
+      colHandle: string;
+    };
+    availability: {
+      heading: string;
+      subtitle: string;
+      today: string;
+      taken: string;
+      open: string;
+      bookSlot: string;
+      periods: {
+        morning: string;
+        afternoon: string;
+        night: string;
       };
-      hoursTitle: string;
-      bookNow: string;
+    };
+    studioInfo: {
+      heading: string;
+      hoursHeading: string;
+      locationHeading: string;
+      locationBody: string;
+      socialHeading: string;
+      demoNote: string;
+      bookCta: string;
     };
     booking: {
-      headerTag: string;
       title: string;
-      steps: [string, string, string, string, string];
+      steps: [string, string, string, string];
       continue: string;
       back: string;
       confirm: string;
@@ -86,8 +102,7 @@ export const TRANSLATIONS: Record<
       step1Title: string;
       step1Sub: string;
       addonsOptional: string;
-      step2Title: string;
-      step2Sub: string;
+      modeTitle: string;
       modeStudioTitle: string;
       modeStudioSub: string;
       modeStudioPrice: string;
@@ -96,8 +111,8 @@ export const TRANSLATIONS: Record<
       modeVipIncluded: string;
       venueLabel: string;
       venuePlaceholder: string;
-      step3Title: string;
-      step3Sub: string;
+      step2Title: string;
+      step2Sub: string;
       periods: {
         morning: string;
         afternoon: string;
@@ -105,8 +120,8 @@ export const TRANSLATIONS: Record<
       };
       booked: string;
       selected: string;
-      step4Title: string;
-      step4Sub: string;
+      step3Title: string;
+      step3Sub: string;
       nameLabel: string;
       namePlaceholder: string;
       phoneLabel: string;
@@ -118,11 +133,10 @@ export const TRANSLATIONS: Record<
       channelLabel: string;
       channelWhatsappSub: string;
       channelTelegramSub: string;
-      previewLabel: string;
       requiredErr: string;
-      step5Badge: string;
-      step5Title: string;
-      step5Sub: string;
+      slotRequiredErr: string;
+      step4Title: string;
+      step4Sub: string;
       sendWhatsapp: string;
       sendTelegram: string;
       copyMessage: string;
@@ -152,11 +166,9 @@ export const TRANSLATIONS: Record<
       reopenTg: string;
     };
     footer: {
-      tagline: string;
-      directLine: string;
+      description: string;
+      book: string;
       rights: string;
-      configNote: string;
-      stickyBook: string;
     };
     msgTemplate: {
       header: string;
@@ -181,380 +193,412 @@ export const TRANSLATIONS: Record<
 > = {
   es: {
     nav: {
-      lookbook: 'LOOKBOOK',
-      services: 'SERVICIOS',
-      backstage: 'BACKSTAGE',
-      studio: 'STUDIO',
-      book: 'RESERVAR',
-      myBookings: 'CITAS',
+      cuts: 'Cortes',
+      services: 'Servicios',
+      vip: 'VIP',
+      hours: 'Horarios',
+      myBookings: 'Mis citas',
+      book: 'Reservar cita',
+      openMenu: 'Abrir menú',
+      closeMenu: 'Cerrar menú',
     },
     hero: {
-      eyebrow: '011 // A CORUÑA // STUDIO & VIP',
-      titleLine1: 'BLANC 011',
-      titleLine2: 'CORTE PRIVADO',
-      titleLine3: '& BACKSTAGE',
-      manifesto:
-        'Sesiones 1 a 1 en estudio privado y cortes VIP / backstage para artistas y escena en A Coruña. Reserva tipo Booksy conectada directo a WhatsApp y Telegram.',
-      primaryCta: 'RESERVAR CITA',
-      secondaryCta: 'VER SERVICIOS',
-      nextSlotLabel: 'PRÓXIMO HUECO LIBRE',
-      today: 'HOY',
-      stampText: 'BLANC 011 • A CORUÑA • STUDIO & VIP • ',
-      specLine: 'ANDREW BLANCO · @BLANC.BARBER011 · 🏠 / VIP',
-      scrollHint: 'SCROLL',
+      title: 'Blanc 011',
+      subtitle:
+        'Estudio privado de barbería y sesiones backstage en A Coruña. Reserva tu hora por WhatsApp o Telegram.',
+      primaryCta: 'Reservar cita',
+      secondaryCta: 'Ver cortes',
+      imageAltMain: 'Herramientas de barbería negro mate sobre pizarra en estudio privado con luz tenue',
+      imageAltPortrait: 'Retrato editorial de corte skin fade limpio con tatuaje de línea fina en el cuello',
     },
-    marquee: [
-      'BLANC 011',
-      'A CORUÑA',
-      'PRIVATE STUDIO',
-      'SKIN FADES',
-      'MODERN MULLETS',
-      'VIP & BACKSTAGE',
-      'WHATSAPP / TELEGRAM',
-    ],
+    craft: {
+      heading: 'Una sola silla, sin esperas ni ruido.',
+      body:
+        'Andrew Blanco trabaja con cita previa en A Coruña: degradados limpios, mullets actuales y crops texturizados, pensados para durar bien fuera de la silla. La misma precisión se traslada a camerinos y rodajes cuando toca cortar antes de un bolo.',
+      caption: 'Lámina en dos tintas sobre estudio de skin fade lateral.',
+      noteOne: 'Dirección exacta del estudio enviada tras confirmar tu reserva.',
+      noteTwo: 'Pago en mano el día del corte. Sin registro previo.',
+      cta: 'Ver precios',
+    },
     lookbook: {
-      eyebrow: 'ARCHIVE 011 // LOOKBOOK',
-      title: 'CORTES & SILUETAS',
-      subtitle: 'Selección visual de la casa. Elige un corte y abre la reserva con el servicio ya cargado.',
-      filters: {
-        all: 'ALL',
-        fade: 'FADE',
-        mullet: 'MULLET',
-        crop: 'CROP',
-        vip: 'VIP',
-      },
-      bookLook: 'RESERVAR ESTE CORTE',
+      heading: 'Cortes de referencia',
+      subtitle: 'Elige una silueta para abrir la reserva con ese servicio seleccionado.',
+      bookCut: 'Reservar este corte',
+      minLabel: 'min',
     },
     services: {
-      eyebrow: 'CARTA DE SERVICIOS // BOOKSY FLOW',
-      title: 'PRECIOS & SESIONES',
-      subtitle: 'Sin colas ni esperas. Cada hueco es privado y se confirma al instante por WhatsApp o Telegram.',
-      select: 'SELECCIONAR',
-      addonsTitle: 'EXTRAS / ADD-ONS',
-      addonsSubtitle: 'Disponibles en el paso 1 de tu reserva',
-      vipNote: 'Upgrade a ✦ VIP / Backstage / Domicilio disponible en cualquier servicio (+20€).',
-      minLabel: 'MIN',
+      heading: 'Servicios y tarifas',
+      subtitle: 'Cada cita se confirma directamente por chat con Andrew.',
+      filters: {
+        all: 'Todos',
+        fade: 'Fade',
+        mullet: 'Mullet',
+        crop: 'Crop',
+        vip: 'VIP',
+      },
+      choose: 'Elegir',
+      addonsHeading: 'Extras opcionales',
+      addonsNote: 'Puedes añadirlos en el primer paso de la reserva.',
+      vipUpgradeNote: 'Desplazamiento VIP o backstage disponible en cualquier corte (+20 €).',
+      minLabel: 'min',
     },
     backstage: {
-      eyebrow: 'ON STAGE // GALICIA SCENE',
-      title: 'BACKSTAGE & CULTURA',
+      heading: 'Estudio privado o backstage',
       subtitle:
-        'Cortes pre-show para artistas, DJs y directos por A Coruña y Galicia. De la cabina al escenario.',
-      followBarber: 'SEGUIR @BLANC.BARBER011',
-      followPersonal: 'PERSONAL @BLANC.ANDREW',
-      tag: 'ARCHIVE · A CORUÑA',
+        'Dos formas de cortar según tu agenda: en el estudio de A Coruña o directamente en tu sala, hotel, set o domicilio.',
+      studioTitle: 'Estudio privado',
+      studioBody:
+        'Sesión individual de martes a sábado en ambiente tranquilo y controlado. Sin colas ni gente esperando alrededor.',
+      studioFacts: [
+        'Atención 1 a 1 con hora cerrada',
+        'Asesoramiento según forma y textura',
+        'Dirección enviada al confirmar la cita',
+      ],
+      vipTitle: 'VIP y backstage',
+      vipBody:
+        'Andrew se desplaza a camerinos, clubs, hoteles, shootings o domicilio en A Coruña, incluidos horarios tardíos.',
+      vipFacts: [
+        'Suplemento de +20 € sobre cortes estándar',
+        'Sesión dedicada VIP de 75 min por 50 €',
+        'Franjas de noche y fines de semana bajo cita',
+      ],
+      bookStudio: 'Reservar en estudio',
+      bookVip: 'Reservar sesión VIP',
     },
-    studio: {
-      eyebrow: 'ESPACIO & MODALIDADES',
-      title: 'ESTUDIO / VIP',
-      subtitle:
-        'Atención 100% privada, sin ruido de barbería tradicional. Música, detalle y puntualidad en cada corte.',
-      privacyNote:
-        'Dirección exacta del estudio privado enviada por WhatsApp o Telegram una vez confirmada tu cita.',
-      modes: {
-        studioTag: '🏠 OPCIÓN 01',
-        studioTitle: 'ESTUDIO PRIVADO',
-        studioDesc: 'Sesión individual en A Coruña en ambiente tranquilo, controlado y sin esperas.',
-        studioPerks: ['1 a 1 sin colas', 'Asesoramiento facial & textura', 'Confirmación directa en chat'],
-        vipTag: '✦ OPCIÓN 02',
-        vipTitle: 'VIP / BACKSTAGE',
-        vipDesc: 'Me desplazo a tu camerino, club, hotel, shooting o domicilio en A Coruña y alrededores.',
-        vipPerks: ['Horario flexible / late-night', 'Ideal pre-show & videoclips', '+20€ en cortes estándar'],
+    scene: {
+      heading: 'Escena en A Coruña',
+      subtitle: 'Salas, ciclos y colectivos con los que Andrew ha trabajado en pre-show y sesiones privadas.',
+      colVenue: 'Sala o proyecto',
+      colRole: 'Trabajo',
+      colHandle: 'Instagram',
+    },
+    availability: {
+      heading: 'Huecos disponibles',
+      subtitle: 'Pulsa una hora libre para abrir la reserva con la fecha y la hora cargadas.',
+      today: 'Hoy',
+      taken: 'Ocupado',
+      open: 'Libre',
+      bookSlot: 'Reservar',
+      periods: {
+        morning: 'Mañana',
+        afternoon: 'Tarde',
+        night: 'Noche VIP',
       },
-      hoursTitle: 'HORARIO HABITUAL',
-      bookNow: 'RESERVAR HUECO',
+    },
+    studioInfo: {
+      heading: 'Horarios y contacto',
+      hoursHeading: 'Horario habitual',
+      locationHeading: 'Ubicación privada',
+      locationBody:
+        'El estudio está en A Coruña. Para preservar la privacidad de las sesiones individuales, la dirección exacta se envía por WhatsApp o Telegram al confirmar tu cita.',
+      socialHeading: 'Instagram',
+      demoNote:
+        'Demo para cliente: el número de WhatsApp y el usuario de Telegram son datos de ejemplo editables en src/config/barber.ts.',
+      bookCta: 'Reservar cita',
     },
     booking: {
-      headerTag: 'BLANC 011 // BOOKING PASS',
-      title: 'RESERVAR CITA',
-      steps: ['Servicio', 'Modalidad', 'Fecha', 'Datos', 'Ticket'],
-      continue: 'CONTINUAR',
-      back: 'ATRÁS',
-      confirm: 'GENERAR TICKET',
-      totalLabel: 'TOTAL EST.',
+      title: 'Reservar cita',
+      steps: ['Servicio', 'Fecha y hora', 'Tus datos', 'Confirmar'],
+      continue: 'Continuar',
+      back: 'Atrás',
+      confirm: 'Crear solicitud',
+      totalLabel: 'Total estimado',
       step1Title: 'Elige tu corte',
-      step1Sub: 'Selecciona el servicio principal y extras opcionales.',
-      addonsOptional: 'EXTRAS OPCIONALES',
-      step2Title: '¿Dónde te cortas?',
-      step2Sub: 'Estudio privado en A Coruña o servicio VIP / Backstage.',
-      modeStudioTitle: 'Estudio Privado (A Coruña)',
-      modeStudioSub: 'Dirección exacta enviada al confirmar tu cita.',
-      modeStudioPrice: 'Sin coste extra',
-      modeVipTitle: 'VIP / Backstage / Domicilio',
-      modeVipSub: 'Club, camerino, hotel, rodaje o casa en A Coruña.',
-      modeVipIncluded: 'Incluido en sesión VIP',
-      venueLabel: 'Lugar, club o dirección aproximada',
-      venuePlaceholder: 'Ej: Playa Club backstage, hotel centro, zona Riazor...',
-      step3Title: 'Fecha y hora',
-      step3Sub: 'Disponibilidad en tiempo real (los huecos tachados ya están reservados).',
+      step1Sub: 'Selecciona el servicio, extras y si prefieres estudio o desplazamiento VIP.',
+      addonsOptional: 'Extras opcionales',
+      modeTitle: 'Dónde prefieres el corte',
+      modeStudioTitle: 'Estudio privado',
+      modeStudioSub: 'A Coruña · Dirección enviada al confirmar',
+      modeStudioPrice: 'Incluido',
+      modeVipTitle: 'VIP o backstage',
+      modeVipSub: 'Sala, hotel, rodaje o domicilio en A Coruña',
+      modeVipIncluded: 'Incluido',
+      venueLabel: 'Lugar, sala o zona aproximada',
+      venuePlaceholder: 'Ej: Playa Club backstage, hotel centro, Riazor...',
+      step2Title: 'Fecha y hora',
+      step2Sub: 'Las horas tachadas ya están ocupadas.',
       periods: {
-        morning: 'MAÑANA',
-        afternoon: 'TARDE',
-        night: 'NOCHE VIP',
+        morning: 'Mañana',
+        afternoon: 'Tarde',
+        night: 'Noche VIP',
       },
-      booked: 'OCUPADO',
-      selected: 'TU HUECO',
-      step4Title: 'Tus datos & canal',
-      step4Sub: 'Sin registro ni pagos previos. Tu cita se envía lista en un clic.',
-      nameLabel: 'Nombre completo *',
+      booked: 'Ocupado',
+      selected: 'Elegido',
+      step3Title: 'Tus datos',
+      step3Sub: 'Sin cuenta ni pago previo. Se abre el chat con el resumen listo para enviar.',
+      nameLabel: 'Nombre completo',
       namePlaceholder: 'Ej: Martín López',
-      phoneLabel: 'Teléfono / WhatsApp *',
+      phoneLabel: 'Teléfono o WhatsApp',
       phonePlaceholder: 'Ej: +34 612 345 678',
       igLabel: 'Instagram (opcional)',
       igPlaceholder: '@tuusuario',
-      notesLabel: 'Notas / referencia de corte (opcional)',
-      notesPlaceholder: 'Ej: skin fade bajo, dejar volumen arriba, pre-show a las 23h...',
-      channelLabel: 'Canal preferido para confirmar',
-      channelWhatsappSub: 'Abre el chat con el ticket listo',
-      channelTelegramSub: 'Envía el ticket vía t.me',
-      previewLabel: 'VISTA PREVIA DEL MENSAJE',
-      requiredErr: 'Introduce tu nombre y teléfono para generar el ticket.',
-      step5Badge: 'PASS GENERADO · PENDIENTE DE ENVÍO',
-      step5Title: '¡HUECO BLOQUEADO!',
-      step5Sub: 'Pulsa WhatsApp o Telegram para enviar el ticket a Andrew y confirmar al instante.',
-      sendWhatsapp: 'ENVIAR POR WHATSAPP',
-      sendTelegram: 'ENVIAR POR TELEGRAM',
-      copyMessage: 'COPIAR RESUMEN',
-      copied: 'COPIADO AL PORTAPAPELES',
-      downloadIcs: 'AÑADIR AL CALENDARIO (.ICS)',
-      newBooking: 'HACER OTRA RESERVA',
+      notesLabel: 'Notas del corte (opcional)',
+      notesPlaceholder: 'Fade bajo, volumen arriba, hora del concierto...',
+      channelLabel: 'Canal para enviar la reserva',
+      channelWhatsappSub: 'Abre WhatsApp con el mensaje escrito',
+      channelTelegramSub: 'Abre Telegram con el resumen',
+      requiredErr: 'Escribe tu nombre y teléfono para continuar.',
+      slotRequiredErr: 'Elige una hora libre para continuar.',
+      step4Title: 'Solicitud lista para enviar',
+      step4Sub:
+        'Pulsa WhatsApp o Telegram para enviar este resumen a Andrew y confirmar el hueco.',
+      sendWhatsapp: 'Enviar por WhatsApp',
+      sendTelegram: 'Enviar por Telegram',
+      copyMessage: 'Copiar mensaje',
+      copied: 'Mensaje copiado',
+      downloadIcs: 'Guardar en calendario',
+      newBooking: 'Nueva reserva',
       demoNotice:
-        'Demo interactiva: el número de WhatsApp y usuario de Telegram son editables en src/config/barber.ts.',
+        'Esta reserva se guarda en tu navegador para bloquear el hueco en la demo. El teléfono y usuario son editables en src/config/barber.ts.',
       ticketFields: {
-        pass: 'TICKET',
-        service: 'SERVICIO',
-        addons: 'EXTRAS',
-        mode: 'MODALIDAD',
-        when: 'FECHA & HORA',
-        client: 'CLIENTE',
-        total: 'TOTAL',
+        pass: 'Referencia',
+        service: 'Servicio',
+        addons: 'Extras',
+        mode: 'Modalidad',
+        when: 'Fecha y hora',
+        client: 'Cliente',
+        total: 'Total',
         none: 'Ninguno',
-        modeStudio: '🏠 Estudio Privado',
-        modeVip: '✦ VIP / Backstage',
+        modeStudio: 'Estudio privado',
+        modeVip: 'VIP / Backstage',
       },
     },
     myBookings: {
-      title: 'TUS CITAS (DEMO)',
-      empty: 'Todavía no has reservado ningún hueco en esta sesión.',
-      cancel: 'Liberar hueco',
-      close: 'CERRAR',
+      title: 'Mis citas',
+      empty: 'Aún no tienes citas guardadas en este navegador.',
+      cancel: 'Liberar hora',
+      close: 'Cerrar',
       reopenWa: 'WhatsApp',
       reopenTg: 'Telegram',
     },
     footer: {
-      tagline: 'Barbería privada, cultura urbana & backstage desde A Coruña.',
-      directLine: 'LÍNEA DIRECTA',
-      rights: '© 2026 BLANC 011 · Andrew Blanco · Demo conceptual.',
-      configNote: 'Configura WhatsApp, Telegram y precios en src/config/barber.ts',
-      stickyBook: 'RESERVAR CITA',
+      description: 'Barbería privada y backstage en A Coruña por Andrew Blanco.',
+      book: 'Reservar cita',
+      rights: '© 2026 Blanc 011 · A Coruña · Demo para cliente',
     },
     msgTemplate: {
-      header: '💈 NUEVA RESERVA — BLANC 011',
-      ticket: 'Ticket',
+      header: 'Nueva reserva — Blanc 011',
+      ticket: 'Referencia',
       service: 'Servicio',
       addons: 'Extras',
       mode: 'Modalidad',
-      modeStudio: '🏠 Estudio Privado (A Coruña)',
-      modeVip: '✦ VIP / Backstage / Domicilio',
+      modeStudio: 'Estudio privado (A Coruña)',
+      modeVip: 'VIP / Backstage / Domicilio',
       location: 'Lugar',
       date: 'Fecha',
       time: 'Hora',
       duration: 'Duración',
-      total: 'Total est.',
+      total: 'Total estimado',
       client: 'Cliente',
       phone: 'Teléfono',
       ig: 'Instagram',
       notes: 'Notas',
-      closing: '¡Hola Andrew! Te envío este ticket desde la web para confirmar disponibilidad.',
+      closing: 'Hola Andrew, te envío esta reserva desde la web para confirmar disponibilidad.',
     },
   },
   en: {
     nav: {
-      lookbook: 'LOOKBOOK',
-      services: 'SERVICES',
-      backstage: 'BACKSTAGE',
-      studio: 'STUDIO',
-      book: 'BOOK NOW',
-      myBookings: 'BOOKINGS',
+      cuts: 'Cuts',
+      services: 'Services',
+      vip: 'VIP',
+      hours: 'Hours',
+      myBookings: 'My bookings',
+      book: 'Book cut',
+      openMenu: 'Open menu',
+      closeMenu: 'Close menu',
     },
     hero: {
-      eyebrow: '011 // A CORUÑA // STUDIO & VIP',
-      titleLine1: 'BLANC 011',
-      titleLine2: 'PRIVATE CUT',
-      titleLine3: '& BACKSTAGE',
-      manifesto:
-        '1-on-1 private studio cuts and VIP / backstage sessions for artists and A Coruña nightlife. Booksy-style flow connected straight to WhatsApp & Telegram.',
-      primaryCta: 'BOOK SESSION',
-      secondaryCta: 'VIEW SERVICES',
-      nextSlotLabel: 'NEXT OPEN SLOT',
-      today: 'TODAY',
-      stampText: 'BLANC 011 • A CORUÑA • STUDIO & VIP • ',
-      specLine: 'ANDREW BLANCO · @BLANC.BARBER011 · 🏠 / VIP',
-      scrollHint: 'SCROLL',
+      title: 'Blanc 011',
+      subtitle:
+        'Private barber studio and backstage cuts in A Coruña. Book a slot directly via WhatsApp or Telegram.',
+      primaryCta: 'Book cut',
+      secondaryCta: 'View cuts',
+      imageAltMain: 'Matte black barber tools resting on slate inside a dimly lit private studio',
+      imageAltPortrait: 'Editorial portrait showing a clean skin fade and subtle fine-line neck tattoo',
     },
-    marquee: [
-      'BLANC 011',
-      'A CORUÑA',
-      'PRIVATE STUDIO',
-      'SKIN FADES',
-      'MODERN MULLETS',
-      'VIP & BACKSTAGE',
-      'WHATSAPP / TELEGRAM',
-    ],
+    craft: {
+      heading: 'One chair, zero waiting room.',
+      body:
+        'Andrew Blanco works strictly by appointment in A Coruña: clean skin fades, modern mullets, and textured crops built to grow out well. The same quiet focus travels to green rooms, clubs, and shoots when an artist needs a cut before going on stage.',
+      caption: 'Two-ink print plate from a side-profile skin fade study.',
+      noteOne: 'Exact studio address is shared after your appointment is confirmed.',
+      noteTwo: 'Pay in person on the day of your cut. No account needed.',
+      cta: 'View prices',
+    },
     lookbook: {
-      eyebrow: 'ARCHIVE 011 // LOOKBOOK',
-      title: 'CUTS & SILHOUETTES',
-      subtitle: 'Curated house archive. Pick a look to open the booking drawer pre-loaded with that cut.',
-      filters: {
-        all: 'ALL',
-        fade: 'FADE',
-        mullet: 'MULLET',
-        crop: 'CROP',
-        vip: 'VIP',
-      },
-      bookLook: 'BOOK THIS CUT',
+      heading: 'Reference cuts',
+      subtitle: 'Pick a silhouette to open the booking drawer with that cut selected.',
+      bookCut: 'Book this cut',
+      minLabel: 'min',
     },
     services: {
-      eyebrow: 'SERVICE INDEX // BOOKSY FLOW',
-      title: 'PRICES & SESSIONS',
-      subtitle: 'Zero queues, zero rush. Every slot is private and confirmed directly via WhatsApp or Telegram.',
-      select: 'SELECT',
-      addonsTitle: 'OPTIONAL ADD-ONS',
-      addonsSubtitle: 'Available in step 1 of your booking',
-      vipNote: 'Upgrade any standard cut to ✦ VIP / Backstage / Home call (+20€).',
-      minLabel: 'MIN',
+      heading: 'Services and rates',
+      subtitle: 'Every booking is confirmed directly over chat with Andrew.',
+      filters: {
+        all: 'All',
+        fade: 'Fade',
+        mullet: 'Mullet',
+        crop: 'Crop',
+        vip: 'VIP',
+      },
+      choose: 'Choose',
+      addonsHeading: 'Optional add-ons',
+      addonsNote: 'Add any of these during the first step of booking.',
+      vipUpgradeNote: 'VIP or backstage travel is available on any standard cut (+20 €).',
+      minLabel: 'min',
     },
     backstage: {
-      eyebrow: 'ON STAGE // GALICIA SCENE',
-      title: 'BACKSTAGE & CULTURE',
+      heading: 'Private studio or backstage',
       subtitle:
-        'Pre-show grooming for artists, DJs and live gigs around A Coruña and Galicia. From booth to stage.',
-      followBarber: 'FOLLOW @BLANC.BARBER011',
-      followPersonal: 'PERSONAL @BLANC.ANDREW',
-      tag: 'ARCHIVE · A CORUÑA',
+        'Two ways to book around your schedule: at the private A Coruña studio or on location at a venue, hotel, shoot, or home.',
+      studioTitle: 'Private studio',
+      studioBody:
+        'Individual appointments Tuesday through Saturday in a calm space. No queues and no crowded waiting area.',
+      studioFacts: [
+        'One-on-one session at a set time',
+        'Shape and texture consultation included',
+        'Address sent once your slot is confirmed',
+      ],
+      vipTitle: 'VIP and backstage',
+      vipBody:
+        'Andrew travels to green rooms, clubs, hotels, video shoots, or homes across A Coruña, including late hours.',
+      vipFacts: [
+        '+20 € upgrade added to any standard cut',
+        'Dedicated 75 min backstage session for 50 €',
+        'Late evening and weekend requests by chat',
+      ],
+      bookStudio: 'Book at studio',
+      bookVip: 'Book VIP session',
     },
-    studio: {
-      eyebrow: 'SPACE & MODES',
-      title: 'STUDIO / VIP',
-      subtitle:
-        '100% private attention without the traditional barbershop noise. Music, precision and punctuality.',
-      privacyNote:
-        'Exact private studio address is shared via WhatsApp or Telegram once your slot is confirmed.',
-      modes: {
-        studioTag: '🏠 OPTION 01',
-        studioTitle: 'PRIVATE STUDIO',
-        studioDesc: '1-on-1 appointment in A Coruña in a calm, controlled private space.',
-        studioPerks: ['1-on-1 zero waiting', 'Face & texture consultation', 'Direct chat confirmation'],
-        vipTag: '✦ OPTION 02',
-        vipTitle: 'VIP / BACKSTAGE',
-        vipDesc: 'On-call cut at your backstage, club, hotel, shoot or home across A Coruña.',
-        vipPerks: ['Flexible / late-night hours', 'Built for shows & shoots', '+20€ on standard cuts'],
+    scene: {
+      heading: 'A Coruña scene',
+      subtitle: 'Venues, nights, and collectives where Andrew has handled pre-show and private cuts.',
+      colVenue: 'Venue or project',
+      colRole: 'Work',
+      colHandle: 'Instagram',
+    },
+    availability: {
+      heading: 'Open times',
+      subtitle: 'Select an open time to jump straight into booking with that date and hour filled in.',
+      today: 'Today',
+      taken: 'Taken',
+      open: 'Open',
+      bookSlot: 'Book',
+      periods: {
+        morning: 'Morning',
+        afternoon: 'Afternoon',
+        night: 'Late VIP',
       },
-      hoursTitle: 'TYPICAL HOURS',
-      bookNow: 'LOCK A SLOT',
+    },
+    studioInfo: {
+      heading: 'Hours and contact',
+      hoursHeading: 'Regular hours',
+      locationHeading: 'Private address',
+      locationBody:
+        'The studio is in A Coruña. To keep individual appointments private, the exact street address is sent on WhatsApp or Telegram once your slot is confirmed.',
+      socialHeading: 'Instagram',
+      demoNote:
+        'Client demo: the WhatsApp number and Telegram handle are placeholders editable in src/config/barber.ts.',
+      bookCta: 'Book cut',
     },
     booking: {
-      headerTag: 'BLANC 011 // BOOKING PASS',
-      title: 'BOOK A CUT',
-      steps: ['Service', 'Mode', 'Date', 'Details', 'Ticket'],
-      continue: 'CONTINUE',
-      back: 'BACK',
-      confirm: 'GENERATE TICKET',
-      totalLabel: 'EST. TOTAL',
+      title: 'Book a cut',
+      steps: ['Service', 'Date & time', 'Details', 'Confirm'],
+      continue: 'Continue',
+      back: 'Back',
+      confirm: 'Create request',
+      totalLabel: 'Estimated total',
       step1Title: 'Pick your cut',
-      step1Sub: 'Select the main service and optional add-ons.',
-      addonsOptional: 'OPTIONAL ADD-ONS',
-      step2Title: 'Choose location mode',
-      step2Sub: 'Private studio in A Coruña or VIP / Backstage call-out.',
-      modeStudioTitle: 'Private Studio (A Coruña)',
-      modeStudioSub: 'Exact address sent once confirmed.',
+      step1Sub: 'Choose a service, optional add-ons, and studio or VIP travel.',
+      addonsOptional: 'Optional add-ons',
+      modeTitle: 'Where to cut',
+      modeStudioTitle: 'Private studio',
+      modeStudioSub: 'A Coruña · Address sent once confirmed',
       modeStudioPrice: 'Included',
-      modeVipTitle: 'VIP / Backstage / Home Call',
-      modeVipSub: 'Club, green room, hotel, shoot or home in A Coruña.',
-      modeVipIncluded: 'Included in VIP session',
-      venueLabel: 'Venue, club or neighborhood',
-      venuePlaceholder: 'e.g. Playa Club backstage, city center hotel...',
-      step3Title: 'Date & time',
-      step3Sub: 'Live slot availability (crossed-out slots are already taken).',
+      modeVipTitle: 'VIP or backstage',
+      modeVipSub: 'Venue, hotel, shoot, or home in A Coruña',
+      modeVipIncluded: 'Included',
+      venueLabel: 'Venue, club, or neighborhood',
+      venuePlaceholder: 'e.g. Playa Club backstage, center hotel, Riazor...',
+      step2Title: 'Date and time',
+      step2Sub: 'Crossed-out hours are already taken.',
       periods: {
-        morning: 'MORNING',
-        afternoon: 'AFTERNOON',
-        night: 'LATE VIP',
+        morning: 'Morning',
+        afternoon: 'Afternoon',
+        night: 'Late VIP',
       },
-      booked: 'BOOKED',
-      selected: 'SELECTED',
-      step4Title: 'Details & channel',
-      step4Sub: 'No sign-up or upfront payment. Your ticket opens ready to send.',
-      nameLabel: 'Full name *',
+      booked: 'Taken',
+      selected: 'Selected',
+      step3Title: 'Your details',
+      step3Sub: 'No sign-up or upfront payment. Chat opens with your summary ready to send.',
+      nameLabel: 'Full name',
       namePlaceholder: 'e.g. Alex Martin',
-      phoneLabel: 'Phone / WhatsApp *',
+      phoneLabel: 'Phone or WhatsApp',
       phonePlaceholder: 'e.g. +34 612 345 678',
       igLabel: 'Instagram (optional)',
       igPlaceholder: '@yourhandle',
-      notesLabel: 'Notes / cut reference (optional)',
-      notesPlaceholder: 'e.g. low skin fade, textured top, show at 11pm...',
-      channelLabel: 'Preferred confirmation channel',
-      channelWhatsappSub: 'Opens chat with pre-filled ticket',
-      channelTelegramSub: 'Send ticket via t.me',
-      previewLabel: 'MESSAGE PREVIEW',
-      requiredErr: 'Please enter your name and phone to generate the ticket.',
-      step5Badge: 'PASS READY · SEND TO CONFIRM',
-      step5Title: 'SLOT LOCKED!',
-      step5Sub: 'Tap WhatsApp or Telegram to send this ticket to Andrew and confirm instantly.',
-      sendWhatsapp: 'SEND VIA WHATSAPP',
-      sendTelegram: 'SEND VIA TELEGRAM',
-      copyMessage: 'COPY SUMMARY',
-      copied: 'COPIED TO CLIPBOARD',
-      downloadIcs: 'ADD TO CALENDAR (.ICS)',
-      newBooking: 'BOOK ANOTHER SLOT',
+      notesLabel: 'Cut notes (optional)',
+      notesPlaceholder: 'Low skin fade, keep top texture, show time...',
+      channelLabel: 'Send request using',
+      channelWhatsappSub: 'Opens WhatsApp with the message filled in',
+      channelTelegramSub: 'Opens Telegram with the summary',
+      requiredErr: 'Enter your name and phone number to continue.',
+      slotRequiredErr: 'Choose an open time slot to continue.',
+      step4Title: 'Ready to send',
+      step4Sub:
+        'Tap WhatsApp or Telegram to send this summary to Andrew and confirm your slot.',
+      sendWhatsapp: 'Send on WhatsApp',
+      sendTelegram: 'Send on Telegram',
+      copyMessage: 'Copy message',
+      copied: 'Message copied',
+      downloadIcs: 'Save to calendar',
+      newBooking: 'Book another',
       demoNotice:
-        'Interactive demo: WhatsApp number and Telegram username are editable in src/config/barber.ts.',
+        'This demo saves bookings in your browser so the slot locks locally. Edit phone and username in src/config/barber.ts.',
       ticketFields: {
-        pass: 'TICKET',
-        service: 'SERVICE',
-        addons: 'ADD-ONS',
-        mode: 'MODE',
-        when: 'DATE & TIME',
-        client: 'CLIENT',
-        total: 'TOTAL',
+        pass: 'Reference',
+        service: 'Service',
+        addons: 'Add-ons',
+        mode: 'Location',
+        when: 'Date & time',
+        client: 'Client',
+        total: 'Total',
         none: 'None',
-        modeStudio: '🏠 Private Studio',
-        modeVip: '✦ VIP / Backstage',
+        modeStudio: 'Private studio',
+        modeVip: 'VIP / Backstage',
       },
     },
     myBookings: {
-      title: 'YOUR BOOKINGS (DEMO)',
-      empty: 'You have not booked any slots in this session yet.',
+      title: 'My bookings',
+      empty: 'No bookings saved in this browser yet.',
       cancel: 'Release slot',
-      close: 'CLOSE',
+      close: 'Close',
       reopenWa: 'WhatsApp',
       reopenTg: 'Telegram',
     },
     footer: {
-      tagline: 'Private barbering, urban culture & backstage from A Coruña.',
-      directLine: 'DIRECT LINE',
-      rights: '© 2026 BLANC 011 · Andrew Blanco · Concept demo.',
-      configNote: 'Edit WhatsApp, Telegram & prices in src/config/barber.ts',
-      stickyBook: 'BOOK SESSION',
+      description: 'Private barber studio and backstage cuts in A Coruña by Andrew Blanco.',
+      book: 'Book cut',
+      rights: '© 2026 Blanc 011 · A Coruña · Client demo',
     },
     msgTemplate: {
-      header: '💈 NEW BOOKING — BLANC 011',
-      ticket: 'Ticket',
+      header: 'New booking — Blanc 011',
+      ticket: 'Reference',
       service: 'Service',
       addons: 'Add-ons',
-      mode: 'Mode',
-      modeStudio: '🏠 Private Studio (A Coruña)',
-      modeVip: '✦ VIP / Backstage / On-call',
-      location: 'Location',
+      mode: 'Location',
+      modeStudio: 'Private studio (A Coruña)',
+      modeVip: 'VIP / Backstage / On-call',
+      location: 'Venue',
       date: 'Date',
       time: 'Time',
       duration: 'Duration',
-      total: 'Est. total',
+      total: 'Estimated total',
       client: 'Client',
       phone: 'Phone',
       ig: 'Instagram',
       notes: 'Notes',
-      closing: 'Hey Andrew! Sending this pass from the site to confirm availability.',
+      closing: 'Hi Andrew, sending this booking from the website to confirm availability.',
     },
   },
 };

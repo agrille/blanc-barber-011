@@ -6,15 +6,15 @@ import {
   type Lang,
   type StoredBooking,
 } from './config/barber';
-import { Preloader } from './components/Preloader';
-import { CustomCursor } from './components/CustomCursor';
 import { Navbar } from './components/Navbar';
-import { Hero } from './components/Hero';
-import { MarqueeBand } from './components/MarqueeBand';
+import { HeroSection } from './components/HeroSection';
+import { CraftSection } from './components/CraftSection';
 import { LookbookSection } from './components/LookbookSection';
 import { ServicesSection } from './components/ServicesSection';
 import { BackstageSection } from './components/BackstageSection';
-import { StudioSection } from './components/StudioSection';
+import { SceneSection } from './components/SceneSection';
+import { QuickAvailabilitySection } from './components/QuickAvailabilitySection';
+import { StudioInfoSection } from './components/StudioInfoSection';
 import { Footer } from './components/Footer';
 import { BookingDrawer } from './components/BookingDrawer';
 import { MyBookingsModal } from './components/MyBookingsModal';
@@ -25,6 +25,7 @@ export const App: React.FC = () => {
   const [myBookingsOpen, setMyBookingsOpen] = useState(false);
   const [presetServiceId, setPresetServiceId] = useState<string | undefined>(undefined);
   const [presetMode, setPresetMode] = useState<BookingMode | undefined>(undefined);
+  const [presetDateISO, setPresetDateISO] = useState<string | undefined>(undefined);
   const [presetSlot, setPresetSlot] = useState<string | undefined>(undefined);
   const [bookings, setBookings] = useState<StoredBooking[]>(() => loadStoredBookings());
 
@@ -32,9 +33,15 @@ export const App: React.FC = () => {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  const openBooking = (opts?: { serviceId?: string; mode?: BookingMode; slot?: string }) => {
+  const openBooking = (opts?: {
+    serviceId?: string;
+    mode?: BookingMode;
+    dateISO?: string;
+    slot?: string;
+  }) => {
     setPresetServiceId(opts?.serviceId);
     setPresetMode(opts?.mode);
+    setPresetDateISO(opts?.dateISO);
     setPresetSlot(opts?.slot);
     setDrawerOpen(true);
   };
@@ -56,10 +63,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F1EC] text-[#0A0A0A] relative">
-      <Preloader />
-      <CustomCursor />
-
+    <div className="min-h-screen bg-[#F4F2EE] text-[#141210]">
       <Navbar
         lang={lang}
         onToggleLang={setLang}
@@ -69,11 +73,8 @@ export const App: React.FC = () => {
       />
 
       <main>
-        <Hero
-          lang={lang}
-          onOpenBooking={(slot) => openBooking(slot ? { slot } : undefined)}
-        />
-        <MarqueeBand lang={lang} />
+        <HeroSection lang={lang} onOpenBooking={() => openBooking()} />
+        <CraftSection lang={lang} />
         <LookbookSection
           lang={lang}
           onSelectLook={(serviceId, isVip) =>
@@ -86,8 +87,7 @@ export const App: React.FC = () => {
             openBooking({ serviceId, mode: isVip ? 'vip' : 'studio' })
           }
         />
-        <BackstageSection lang={lang} />
-        <StudioSection
+        <BackstageSection
           lang={lang}
           onOpenBooking={(mode) =>
             openBooking({
@@ -96,9 +96,16 @@ export const App: React.FC = () => {
             })
           }
         />
+        <SceneSection lang={lang} />
+        <QuickAvailabilitySection
+          lang={lang}
+          existingBookings={bookings}
+          onPickSlot={(dateISO, slot) => openBooking({ dateISO, slot })}
+        />
+        <StudioInfoSection lang={lang} onOpenBooking={() => openBooking()} />
       </main>
 
-      <Footer lang={lang} onOpenBooking={() => openBooking()} />
+      <Footer lang={lang} onToggleLang={setLang} onOpenBooking={() => openBooking()} />
 
       <BookingDrawer
         open={drawerOpen}
@@ -106,6 +113,7 @@ export const App: React.FC = () => {
         lang={lang}
         initialServiceId={presetServiceId}
         initialMode={presetMode}
+        initialDateISO={presetDateISO}
         initialSlot={presetSlot}
         existingBookings={bookings}
         onBookingCreated={handleBookingCreated}
