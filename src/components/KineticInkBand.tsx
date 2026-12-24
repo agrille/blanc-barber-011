@@ -2,14 +2,12 @@ import React, { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import type { Lang } from '../config/barber';
 import { TRANSLATIONS } from '../i18n/translations';
+import { SigilDividerFiligree } from './CyberSigilInk';
 
 interface KineticInkBandProps {
   lang: Lang;
 }
 
-/**
- * Opposing scroll-scrubbed typography band (strictly scroll-linked, never auto-marquee).
- */
 export const KineticInkBand: React.FC<KineticInkBandProps> = ({ lang }) => {
   const t = TRANSLATIONS[lang].kineticBand;
   const reduced = useReducedMotion();
@@ -20,9 +18,8 @@ export const KineticInkBand: React.FC<KineticInkBandProps> = ({ lang }) => {
     offset: ['start end', 'end start'],
   });
 
-  const lineOneX = useTransform(scrollYProgress, [0, 1], ['4%', '-14%']);
-  const lineTwoX = useTransform(scrollYProgress, [0, 1], ['-14%', '4%']);
-  const needleScaleX = useTransform(scrollYProgress, [0.1, 0.9], [0.15, 1]);
+  const lineOneX = useTransform(scrollYProgress, [0, 1], ['4%', '-15%']);
+  const lineTwoX = useTransform(scrollYProgress, [0, 1], ['-15%', '4%']);
 
   return (
     <div
@@ -37,16 +34,13 @@ export const KineticInkBand: React.FC<KineticInkBandProps> = ({ lang }) => {
         {t.lineOne.repeat(3)}
       </motion.p>
 
-      <div className="my-5 px-5 sm:my-7 sm:px-8 lg:px-12">
-        <motion.div
-          style={reduced ? undefined : { scaleX: needleScaleX, transformOrigin: '50% 50%' }}
-          className="h-px w-full bg-[#A61720]"
-        />
+      <div className="my-4 px-5 sm:my-6 sm:px-8 lg:px-12">
+        <SigilDividerFiligree tone="dark" className="h-12 sm:h-16" />
       </div>
 
       <motion.p
         style={reduced ? undefined : { x: lineTwoX }}
-        className="whitespace-nowrap font-serif text-[clamp(2rem,5.8vw,5.15rem)] italic leading-none tracking-[0.01em] text-[#B8B9BE]"
+        className="whitespace-nowrap font-serif text-[clamp(2.2rem,6vw,5.4rem)] italic leading-none tracking-[0.01em] text-[#B8B9BE]"
       >
         {t.lineTwo.repeat(3)}
       </motion.p>

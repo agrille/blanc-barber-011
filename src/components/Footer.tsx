@@ -1,7 +1,7 @@
 import React from 'react';
 import { BARBER_CONFIG, type Lang } from '../config/barber';
 import { TRANSLATIONS } from '../i18n/translations';
-import { FooterSigilMark } from './CyberSigilInk';
+import { FooterSigilMark, SigilDividerFiligree } from './CyberSigilInk';
 import { RollButton } from './RollButton';
 
 interface FooterProps {
@@ -14,19 +14,17 @@ export const Footer: React.FC<FooterProps> = ({ lang, onToggleLang, onOpenBookin
   const t = TRANSLATIONS[lang].footer;
 
   return (
-    <footer className="border-t border-[#F2F0EB]/12 bg-[#070708] py-14 text-[#F2F0EB] sm:py-16">
+    <footer className="bg-[#070708] py-14 text-[#F2F0EB] sm:py-16">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <div className="flex flex-col gap-8 border-b border-[#F2F0EB]/14 pb-10 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex items-start gap-4">
-            <FooterSigilMark size={42} className="shrink-0 text-[#F2F0EB]" />
-            <div>
-              <p className="font-display text-[1.2rem] font-semibold tracking-[-0.03em]">
-                Blanc 011
-              </p>
-              <p className="mt-1 max-w-[36ch] text-[0.9375rem] text-[#B8B9BE]">
-                {t.description}
-              </p>
-            </div>
+        <SigilDividerFiligree tone="dark" className="mb-10 h-10 sm:h-12" />
+
+        <div className="flex flex-col gap-8 border-b border-[#F2F0EB]/14 pb-10 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <FooterSigilMark size={54} className="shrink-0 text-[#F2F0EB]" />
+            <p className="font-display text-[1.35rem] font-semibold tracking-[-0.03em]">
+              Blanc{' '}
+              <span className="font-serif italic font-normal text-[#D42A35]">011</span>
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-5">

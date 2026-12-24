@@ -33,16 +33,16 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
     [category]
   );
 
-  const previewService = useMemo(() => {
-    return (
-      filteredServices.find((s) => s.id === hoveredId) ||
-      filteredServices[0] ||
-      BARBER_CONFIG.services[0]
-    );
-  }, [filteredServices, hoveredId]);
-
+  const activeIdx = Math.max(
+    0,
+    filteredServices.findIndex((s) => s.id === hoveredId)
+  );
+  const previewService = filteredServices[activeIdx] || filteredServices[0] || BARBER_CONFIG.services[0];
   const previewImage = SERVICE_IMAGE_MAP[previewService.id] || '/images/look-fade.jpg';
   const tabs: Array<'all' | ServiceCategory> = ['all', 'fade', 'mullet', 'crop', 'vip'];
+
+  // Subtle vertical drift tracking active row index
+  const previewOffsetY = reduced ? 0 : Math.min(48, Math.max(-20, (activeIdx - 1) * 14));
 
   return (
     <section
@@ -51,16 +51,10 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
     >
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h2 className="font-display text-[clamp(1.75rem,3.6vw,3.15rem)] font-semibold leading-[1.04] tracking-[-0.03em] [overflow-wrap:anywhere]">
-              {t.heading}
-            </h2>
-            <p className="mt-3 max-w-[44ch] text-[0.98rem] leading-[1.5] text-[#B8B9BE]">
-              {t.subtitle}
-            </p>
-          </div>
+          <h2 className="font-display text-[clamp(2rem,3.8vw,3.4rem)] font-semibold leading-none tracking-[-0.03em]">
+            {t.heading}
+          </h2>
 
-          {/* Filter tabs with animated oxblood underline */}
           <div
             role="tablist"
             aria-label={t.heading}
@@ -95,7 +89,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
                           ? { duration: 0 }
                           : { type: 'spring', stiffness: 420, damping: 34 }
                       }
-                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[#A61720]"
+                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[#D42A35]"
                     />
                   )}
                 </button>
@@ -104,49 +98,60 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
           </div>
         </div>
 
-        {/* Hairline .m-rows list with spotlight dimming + sticky chrome-framed preview */}
         <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-12">
+          {/* Lean hairline rows — descriptions stay quiet until hovered/active */}
           <div className="m-rows divide-y divide-[#F2F0EB]/14 border-y border-[#F2F0EB]/14 lg:col-span-7">
-            {filteredServices.map((svc) => (
-              <div
-                key={svc.id}
-                onMouseEnter={() => setHoveredId(svc.id)}
-                onFocus={() => setHoveredId(svc.id)}
-                className="m-row flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:py-7"
-              >
-                <div className="min-w-0 pr-4">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h3 className="font-display text-[1.08rem] font-medium tracking-[-0.02em] text-[#F2F0EB]">
-                      {svc.name[lang]}
-                    </h3>
-                    <span className="tabular-nums text-[0.85rem] text-[#9A9BA2]">
-                      {svc.durationMin} {t.minLabel}
-                    </span>
+            {filteredServices.map((svc) => {
+              const isActive = previewService.id === svc.id;
+              return (
+                <div
+                  key={svc.id}
+                  onMouseEnter={() => setHoveredId(svc.id)}
+                  onFocus={() => setHoveredId(svc.id)}
+                  className="m-row flex flex-col gap-3 py-6 sm:flex-row sm:items-center sm:justify-between sm:py-7"
+                >
+                  <div className="min-w-0 pr-4">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <h3 className="font-display text-[1.1rem] font-medium tracking-[-0.02em] text-[#F2F0EB]">
+                        {svc.name[lang]}
+                      </h3>
+                      <span className="tabular-nums text-[0.84rem] text-[#9A9BA2]">
+                        {svc.durationMin} {t.minLabel}
+                      </span>
+                    </div>
+                    <p
+                      className={`mt-1.5 max-w-[46ch] text-[0.88rem] leading-[1.45] transition-colors ${
+                        isActive ? 'text-[#D7D8DC]' : 'text-[#9A9BA2]'
+                      }`}
+                    >
+                      {svc.description[lang]}
+                    </p>
                   </div>
-                  <p className="mt-1.5 max-w-[48ch] text-[0.93rem] leading-[1.52] text-[#B8B9BE]">
-                    {svc.description[lang]}
-                  </p>
-                </div>
 
-                <div className="flex shrink-0 items-center justify-between gap-6 sm:justify-end">
-                  <span className="tabular-nums font-display text-[1.15rem] font-semibold text-[#F2F0EB]">
-                    {svc.priceEur} €
-                  </span>
-                  <RollButton
-                    variant={svc.isVipOnly ? 'oxblood' : 'outline-light'}
-                    size="sm"
-                    onClick={() => onSelectService(svc.id, svc.isVipOnly)}
-                  >
-                    {t.choose}
-                  </RollButton>
+                  <div className="flex shrink-0 items-center justify-between gap-6 sm:justify-end">
+                    <span className="tabular-nums font-display text-[1.15rem] font-semibold text-[#F2F0EB]">
+                      {svc.priceEur} €
+                    </span>
+                    <RollButton
+                      variant={svc.isVipOnly ? 'oxblood' : 'outline-light'}
+                      size="sm"
+                      onClick={() => onSelectService(svc.id, svc.isVipOnly)}
+                    >
+                      {t.choose}
+                    </RollButton>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          {/* Sticky preview column on desktop */}
+          {/* Sticky spring-tracked preview column */}
           <div className="hidden lg:block lg:col-span-4 lg:col-start-9">
-            <div className="sticky top-[108px]">
+            <motion.div
+              animate={{ y: previewOffsetY }}
+              transition={{ type: 'spring', stiffness: 160, damping: 24 }}
+              className="sticky top-[112px]"
+            >
               <div className="relative border border-[#B8B9BE]/30 bg-[#121215] p-2">
                 <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#18181B]">
                   <AnimatePresence mode="wait">
@@ -154,38 +159,37 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
                       key={previewService.id}
                       src={previewImage}
                       alt={previewService.name[lang]}
-                      initial={reduced ? false : { opacity: 0, scale: 1.05 }}
+                      initial={reduced ? false : { opacity: 0, scale: 1.06 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={reduced ? undefined : { opacity: 0 }}
-                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                       className={`h-full w-full object-cover ${
                         previewService.id === 'vip-backstage' ? 'object-center' : 'object-top'
                       }`}
                     />
                   </AnimatePresence>
                 </div>
-                <span aria-hidden="true" className="absolute -left-1 -top-1 h-2.5 w-2.5 border-l border-t border-[#A61720]" />
-                <span aria-hidden="true" className="absolute -bottom-1 -right-1 h-2.5 w-2.5 border-b border-r border-[#A61720]" />
+                <span aria-hidden="true" className="absolute -left-1.5 -top-1.5 h-3 w-3 border-l border-t border-[#D42A35]" />
+                <span aria-hidden="true" className="absolute -bottom-1.5 -right-1.5 h-3 w-3 border-b border-r border-[#D42A35]" />
               </div>
 
               <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-display text-[0.95rem] font-medium text-[#F2F0EB]">
                   {previewService.name[lang]}
                 </p>
-                <p className="tabular-nums text-[0.875rem] text-[#A61720] font-medium">
+                <p className="tabular-nums text-[0.875rem] font-medium text-[#D42A35]">
                   {previewService.priceEur} € · {previewService.durationMin} {t.minLabel}
                 </p>
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
 
-        {/* Optional add-ons */}
+        {/* Minimal add-ons strip */}
         <div className="mt-14 grid grid-cols-1 gap-8 border-t border-[#F2F0EB]/12 pt-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <h3 className="font-display text-[1.05rem] font-medium">{t.addonsHeading}</h3>
-            <p className="mt-1.5 max-w-[34ch] text-[0.9rem] text-[#B8B9BE]">{t.addonsNote}</p>
-            <p className="mt-3 max-w-[36ch] text-[0.86rem] text-[#E06C73]">{t.vipUpgradeNote}</p>
+            <h3 className="font-display text-[1rem] font-medium">{t.addonsHeading}</h3>
+            <p className="mt-2 text-[0.86rem] text-[#E06C73]">{t.vipUpgradeNote}</p>
           </div>
           <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:col-span-7 lg:col-start-6">
             {BARBER_CONFIG.addons.map((addon) => (
