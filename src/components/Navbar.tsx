@@ -43,7 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { href: '#cuts', label: t.cuts },
     { href: '#services', label: t.services },
     { href: '#vip', label: t.vip },
-    { href: '#hours', label: t.hours },
+    { href: '#contact', label: t.contact },
   ];
 
   return (
@@ -53,9 +53,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           <a
             href="#top"
             rel="home"
-            className="font-display text-[0.95rem] font-semibold tracking-[-0.03em] text-[#F2F0EB] whitespace-nowrap shrink-0"
+            className="font-display text-[0.92rem] font-semibold tracking-[-0.03em] text-[#F2F0EB] whitespace-nowrap shrink-0"
           >
-            Blanc 011
+            Andrew Blanc
           </a>
 
           <nav aria-label="Main" className="hidden md:flex items-center gap-7 lg:gap-9">
@@ -123,12 +123,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Razor-thin oxblood scroll-progress needle */}
         {!reduced && (
           <motion.div
             style={{ scaleX, transformOrigin: '0% 50%' }}
             aria-hidden="true"
-            className="pointer-events-none h-[2px] w-full bg-[#A61720]"
+            className="pointer-events-none h-[2px] w-full bg-[#D42A35]"
           />
         )}
       </header>

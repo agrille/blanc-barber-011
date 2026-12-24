@@ -1,4 +1,4 @@
-import { BARBER_CONFIG, type Lang, type StoredBooking } from '../config/barber';
+import { BARBER_CONFIG, type BookingWindow, type Lang, type StoredBooking } from '../config/barber';
 import { TRANSLATIONS } from '../i18n/translations';
 
 export function formatReadableDate(dateISO: string, lang: Lang): string {
@@ -15,13 +15,11 @@ export function buildBookingMessage(
   booking: {
     id: string;
     serviceId: string;
-    addonIds: string[];
-    mode: 'studio' | 'vip';
+    mode: 'private' | 'vip';
     venueAddress?: string;
     dateISO: string;
-    slot: string;
+    window: BookingWindow;
     totalPriceEur: number;
-    totalDurationMin: number;
     clientName: string;
     clientPhone: string;
     clientInstagram?: string;
@@ -30,29 +28,23 @@ export function buildBookingMessage(
   lang: Lang
 ): string {
   const t = TRANSLATIONS[lang].msgTemplate;
+  const wLabels = TRANSLATIONS[lang].availability.windows;
   const service = BARBER_CONFIG.services.find((s) => s.id === booking.serviceId);
-  const addons = BARBER_CONFIG.addons.filter((a) => booking.addonIds.includes(a.id));
 
   const lines: string[] = [
     t.header,
     '────────────────────────',
     `${t.ticket}: ${booking.id}`,
     `${t.service}: ${service ? service.name[lang] : booking.serviceId}`,
+    `${t.mode}: ${booking.mode === 'vip' ? t.modeVip : t.modePrivate}`,
   ];
-
-  if (addons.length > 0) {
-    lines.push(`${t.addons}: ${addons.map((a) => a.name[lang]).join(', ')}`);
-  }
-
-  lines.push(`${t.mode}: ${booking.mode === 'vip' ? t.modeVip : t.modeStudio}`);
 
   if (booking.mode === 'vip' && booking.venueAddress?.trim()) {
     lines.push(`${t.location}: ${booking.venueAddress.trim()}`);
   }
 
   lines.push(`${t.date}: ${formatReadableDate(booking.dateISO, lang)} (${booking.dateISO})`);
-  lines.push(`${t.time}: ${booking.slot}`);
-  lines.push(`${t.duration}: ${booking.totalDurationMin} min`);
+  lines.push(`${t.window}: ${wLabels[booking.window]}`);
   lines.push(`${t.total}: ${booking.totalPriceEur}${BARBER_CONFIG.currency}`);
   lines.push('────────────────────────');
   lines.push(`${t.client}: ${booking.clientName}`);

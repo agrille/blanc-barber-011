@@ -3,40 +3,25 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   BARBER_CONFIG,
   formatDateISO,
-  getDemoOccupiedSlots,
   getUpcomingDays,
+  type BookingWindow,
   type Lang,
-  type SlotPeriod,
-  type StoredBooking,
 } from '../config/barber';
 import { TRANSLATIONS } from '../i18n/translations';
 
 interface QuickAvailabilitySectionProps {
   lang: Lang;
-  existingBookings: StoredBooking[];
-  onPickSlot: (dateISO: string, slot: string) => void;
+  onPickWindow: (dateISO: string, win: BookingWindow) => void;
 }
 
 export const QuickAvailabilitySection: React.FC<QuickAvailabilitySectionProps> = ({
   lang,
-  existingBookings,
-  onPickSlot,
+  onPickWindow,
 }) => {
   const t = TRANSLATIONS[lang].availability;
   const reduced = useReducedMotion();
   const days = useMemo(() => getUpcomingDays(7), []);
   const [selectedDateISO, setSelectedDateISO] = useState<string>(() => formatDateISO(days[0]));
-  const [period, setPeriod] = useState<SlotPeriod>('afternoon');
-
-  const occupied = useMemo(() => {
-    const demo = getDemoOccupiedSlots(selectedDateISO);
-    const saved = existingBookings
-      .filter((b) => b.dateISO === selectedDateISO)
-      .map((b) => b.slot);
-    return new Set([...demo, ...saved]);
-  }, [selectedDateISO, existingBookings]);
-
-  const slots = BARBER_CONFIG.timeSlots[period];
 
   return (
     <section
@@ -94,52 +79,25 @@ export const QuickAvailabilitySection: React.FC<QuickAvailabilitySectionProps> =
               })}
             </div>
 
-            <div className="mt-6 flex gap-6 border-b border-[#F2F0EB]/14">
-              {(['morning', 'afternoon', 'night'] as SlotPeriod[]).map((p) => {
-                const active = period === p;
-                return (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPeriod(p)}
-                    className={`border-b-2 pb-2.5 text-[0.9rem] font-medium transition-colors ${
-                      active
-                        ? 'border-[#D42A35] text-[#F2F0EB]'
-                        : 'border-transparent text-[#8D8E94] hover:text-[#F2F0EB]'
-                    }`}
-                  >
-                    {t.periods[p]}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
-              {slots.map((slot) => {
-                const isTaken = occupied.has(slot);
-                return (
-                  <motion.button
-                    key={slot}
-                    type="button"
-                    disabled={isTaken}
-                    whileHover={isTaken || reduced ? undefined : { y: -2 }}
-                    whileTap={isTaken || reduced ? undefined : { scale: 0.96 }}
-                    onClick={() => onPickSlot(selectedDateISO, slot)}
-                    className={`border px-3 py-4 text-center transition-colors ${
-                      isTaken
-                        ? 'cursor-not-allowed border-[#F2F0EB]/10 bg-[#121215]/70 text-[#8B8C92] line-through'
-                        : 'border-[#F2F0EB]/28 bg-[#121215] text-[#F2F0EB] hover:border-[#F2F0EB] hover:bg-[#F2F0EB] hover:text-[#070708]'
-                    }`}
-                  >
-                    <span className="block tabular-nums font-display text-[1rem] font-medium">
-                      {slot}
-                    </span>
-                    <span className="mt-1 block text-[0.75rem] opacity-75">
-                      {isTaken ? t.taken : t.open}
-                    </span>
-                  </motion.button>
-                );
-              })}
+            {/* Day window buttons (zero hardcoded fake clock hours) */}
+            <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {BARBER_CONFIG.windows.map((win) => (
+                <motion.button
+                  key={win}
+                  type="button"
+                  whileHover={reduced ? undefined : { y: -2 }}
+                  whileTap={reduced ? undefined : { scale: 0.97 }}
+                  onClick={() => onPickWindow(selectedDateISO, win)}
+                  className="border border-[#F2F0EB]/28 bg-[#121215] px-4 py-6 text-left transition-colors hover:border-[#F2F0EB] hover:bg-[#F2F0EB] hover:text-[#070708]"
+                >
+                  <span className="block font-display text-[1.1rem] font-semibold tracking-[-0.02em]">
+                    {t.windows[win]}
+                  </span>
+                  <span className="mt-1.5 block text-[0.8rem] opacity-75">
+                    {t.windowHints[win]}
+                  </span>
+                </motion.button>
+              ))}
             </div>
           </div>
         </div>

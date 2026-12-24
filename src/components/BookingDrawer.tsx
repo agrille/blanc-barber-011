@@ -8,12 +8,11 @@ import {
   downloadIcsInvite,
   formatDateISO,
   generateTicketId,
-  getDemoOccupiedSlots,
   getUpcomingDays,
   type BookingMode,
+  type BookingWindow,
   type ContactChannel,
   type Lang,
-  type SlotPeriod,
   type StoredBooking,
 } from '../config/barber';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -28,8 +27,7 @@ interface BookingDrawerProps {
   initialServiceId?: string;
   initialMode?: BookingMode;
   initialDateISO?: string;
-  initialSlot?: string;
-  existingBookings: StoredBooking[];
+  initialWindow?: BookingWindow;
   onBookingCreated: (booking: StoredBooking) => void;
 }
 
@@ -40,22 +38,21 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   initialServiceId,
   initialMode,
   initialDateISO,
-  initialSlot,
-  existingBookings,
+  initialWindow,
   onBookingCreated,
 }) => {
   const t = TRANSLATIONS[lang].booking;
+  const wLabels = TRANSLATIONS[lang].availability.windows;
+  const wHints = TRANSLATIONS[lang].availability.windowHints;
   const reduced = useReducedMotion();
   const upcomingDays = useMemo(() => getUpcomingDays(14), []);
 
   const [step, setStep] = useState<number>(1);
   const [serviceId, setServiceId] = useState<string>(BARBER_CONFIG.services[0].id);
-  const [addonIds, setAddonIds] = useState<string[]>([]);
-  const [mode, setMode] = useState<BookingMode>('studio');
+  const [mode, setMode] = useState<BookingMode>('private');
   const [venueAddress, setVenueAddress] = useState<string>('');
   const [dateISO, setDateISO] = useState<string>(() => formatDateISO(upcomingDays[0]));
-  const [period, setPeriod] = useState<SlotPeriod>('afternoon');
-  const [selectedSlot, setSelectedSlot] = useState<string>('');
+  const [bookingWindow, setBookingWindow] = useState<BookingWindow>('afternoon');
   const [clientName, setClientName] = useState<string>('');
   const [clientPhone, setClientPhone] = useState<string>('');
   const [clientInstagram, setClientInstagram] = useState<string>('');
@@ -74,29 +71,17 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     const chosenService = initialServiceId || BARBER_CONFIG.services[0].id;
     const svcObj = BARBER_CONFIG.services.find((s) => s.id === chosenService);
     setServiceId(chosenService);
-    setAddonIds([]);
 
-    if (svcObj?.isVipOnly) {
+    if (svcObj?.isVipOnly || initialMode === 'vip') {
       setMode('vip');
-    } else if (initialMode) {
-      setMode(initialMode);
     } else {
-      setMode('studio');
+      setMode('private');
     }
 
-    const fallbackISO = formatDateISO(upcomingDays[0]);
-    setDateISO(initialDateISO || fallbackISO);
-
-    if (initialSlot) {
-      setSelectedSlot(initialSlot);
-      if (BARBER_CONFIG.timeSlots.morning.includes(initialSlot)) setPeriod('morning');
-      else if (BARBER_CONFIG.timeSlots.night.includes(initialSlot)) setPeriod('night');
-      else setPeriod('afternoon');
-    } else {
-      setSelectedSlot('');
-    }
+    setDateISO(initialDateISO || formatDateISO(upcomingDays[0]));
+    setBookingWindow(initialWindow || 'afternoon');
     setStep(1);
-  }, [open, initialServiceId, initialMode, initialDateISO, initialSlot, upcomingDays]);
+  }, [open, initialServiceId, initialMode, initialDateISO, initialWindow, upcomingDays]);
 
   useEffect(() => {
     if (!open) return;
@@ -117,35 +102,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     [serviceId]
   );
 
-  const selectedAddons = useMemo(
-    () => BARBER_CONFIG.addons.filter((a) => addonIds.includes(a.id)),
-    [addonIds]
-  );
-
-  const vipExtraEur =
-    mode === 'vip' && !activeService.isVipOnly ? BARBER_CONFIG.vipUpgradeFee : 0;
-
-  const totalPriceEur =
-    activeService.priceEur +
-    selectedAddons.reduce((sum, a) => sum + a.priceEur, 0) +
-    vipExtraEur;
-
-  const totalDurationMin =
-    activeService.durationMin + selectedAddons.reduce((sum, a) => sum + a.durationMin, 0);
-
-  const occupiedSlots = useMemo(() => {
-    const demo = getDemoOccupiedSlots(dateISO);
-    const saved = existingBookings.filter((b) => b.dateISO === dateISO).map((b) => b.slot);
-    return new Set([...demo, ...saved]);
-  }, [dateISO, existingBookings]);
-
-  const toggleAddon = (id: string) => {
-    setAddonIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const ticketRef = createdBooking?.id || 'BLC-011-NEW';
+  const totalPriceEur = activeService.priceEur;
+  const ticketRef = createdBooking?.id || 'AB-NEW';
 
   const previewMessage = useMemo(
     () =>
@@ -153,13 +111,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         {
           id: ticketRef,
           serviceId,
-          addonIds,
           mode,
           venueAddress,
           dateISO,
-          slot: selectedSlot || '17:30',
+          window: bookingWindow,
           totalPriceEur,
-          totalDurationMin,
           clientName: clientName.trim() || '—',
           clientPhone: clientPhone.trim() || '—',
           clientInstagram,
@@ -170,13 +126,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     [
       ticketRef,
       serviceId,
-      addonIds,
       mode,
       venueAddress,
       dateISO,
-      selectedSlot,
+      bookingWindow,
       totalPriceEur,
-      totalDurationMin,
       clientName,
       clientPhone,
       clientInstagram,
@@ -188,15 +142,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   const handleNext = () => {
     setError('');
     if (step === 1) {
-      if (activeService.isVipOnly) setMode('vip');
+      setMode(activeService.isVipOnly ? 'vip' : 'private');
       setStep(2);
       return;
     }
     if (step === 2) {
-      if (!selectedSlot || occupiedSlots.has(selectedSlot)) {
-        setError(t.slotRequiredErr);
-        return;
-      }
       setStep(3);
       return;
     }
@@ -208,13 +158,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       const newBooking: StoredBooking = {
         id: generateTicketId(),
         serviceId,
-        addonIds,
-        mode,
-        venueAddress: mode === 'vip' ? venueAddress.trim() : undefined,
+        mode: activeService.isVipOnly ? 'vip' : 'private',
+        venueAddress: activeService.isVipOnly ? venueAddress.trim() : undefined,
         dateISO,
-        slot: selectedSlot,
+        window: bookingWindow,
         totalPriceEur,
-        totalDurationMin,
         clientName: clientName.trim(),
         clientPhone: clientPhone.trim(),
         clientInstagram: clientInstagram.trim() || undefined,
@@ -240,7 +188,6 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 
   const handleReset = () => {
     setCreatedBooking(null);
-    setSelectedSlot('');
     setNotes('');
     setError('');
     setCopied(false);
@@ -270,9 +217,9 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             animate={reduced ? { opacity: 1 } : { x: 0 }}
             exit={reduced ? { opacity: 0 } : { x: '100%' }}
             transition={{ type: 'spring', stiffness: 360, damping: 38 }}
-            className="relative z-10 flex h-full w-full flex-col bg-[#F2F0EB] text-[#070708] shadow-2xl md:w-[540px]"
+            className="relative z-10 flex h-full w-full flex-col bg-[#F2F0EB] text-[#070708] shadow-2xl md:w-[520px]"
           >
-            {/* Pitch-black header with oxblood step bar */}
+            {/* Header */}
             <div className="shrink-0 bg-[#070708] px-5 pt-5 pb-4 text-[#F2F0EB] sm:px-7">
               <div className="flex items-center justify-between gap-4">
                 <h2 className="font-display text-[1.2rem] font-semibold tracking-[-0.025em]">
@@ -298,7 +245,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       <div className="h-[2px] w-full bg-[#F2F0EB]/18">
                         <div
                           className={`h-full transition-all duration-300 ${
-                            active || done ? 'w-full bg-[#A61720]' : 'w-0'
+                            active || done ? 'w-full bg-[#D42A35]' : 'w-0'
                           }`}
                         />
                       </div>
@@ -308,7 +255,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                             ? 'font-semibold text-[#F2F0EB]'
                             : done
                             ? 'text-[#B8B9BE]'
-                            : 'text-[#7C7D82]'
+                            : 'text-[#8D8E94]'
                         }`}
                       >
                         {label}
@@ -329,7 +276,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     animate={{ opacity: 1, y: 0 }}
                     exit={reduced ? undefined : { opacity: 0, y: -8 }}
                     transition={{ duration: 0.2 }}
-                    className="space-y-7"
+                    className="space-y-6"
                   >
                     <div>
                       <h3 className="font-display text-[1.08rem] font-semibold">{t.step1Title}</h3>
@@ -345,35 +292,30 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                             type="button"
                             onClick={() => {
                               setServiceId(svc.id);
-                              if (svc.isVipOnly) setMode('vip');
+                              setMode(svc.isVipOnly ? 'vip' : 'private');
                             }}
-                            className={`flex w-full items-start justify-between gap-4 py-4 px-2.5 text-left transition-colors ${
+                            className={`flex w-full items-start justify-between gap-4 py-5 px-3 text-left transition-colors ${
                               selected ? 'bg-[#070708] text-[#F2F0EB]' : 'hover:bg-[#E8E5DE]'
                             }`}
                           >
                             <div className="min-w-0">
-                              <p className="font-medium text-[0.98rem]">{svc.name[lang]}</p>
+                              <p className="font-display text-[1rem] font-semibold">
+                                {svc.name[lang]}
+                              </p>
                               <p
-                                className={`mt-1 text-[0.85rem] leading-snug ${
+                                className={`mt-1 text-[0.86rem] leading-snug ${
                                   selected ? 'text-[#B8B9BE]' : 'text-[#4E4C49]'
                                 }`}
                               >
                                 {svc.description[lang]}
                               </p>
                             </div>
-                            <div className="flex shrink-0 flex-col items-end gap-1">
-                              <span className="tabular-nums font-display text-[0.95rem] font-semibold">
+                            <div className="flex shrink-0 flex-col items-end gap-1.5">
+                              <span className="tabular-nums font-display text-[1.1rem] font-semibold">
                                 {svc.priceEur} €
                               </span>
-                              <span
-                                className={`tabular-nums text-[0.75rem] ${
-                                  selected ? 'text-[#B8B9BE]' : 'text-[#4E4C49]'
-                                }`}
-                              >
-                                {svc.durationMin} min
-                              </span>
                               {selected && (
-                                <span className="mt-0.5 inline-flex h-5 w-5 items-center justify-center bg-[#A61720] text-[#F2F0EB]">
+                                <span className="inline-flex h-5 w-5 items-center justify-center bg-[#D42A35] text-[#F2F0EB]">
                                   <Check className="h-3 w-3" />
                                 </span>
                               )}
@@ -383,125 +325,24 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       })}
                     </div>
 
-                    <div>
-                      <p className="text-[0.88rem] font-semibold text-[#070708]">
-                        {t.addonsOptional}
-                      </p>
-                      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        {BARBER_CONFIG.addons.map((addon) => {
-                          const checked = addonIds.includes(addon.id);
-                          return (
-                            <button
-                              key={addon.id}
-                              type="button"
-                              onClick={() => toggleAddon(addon.id)}
-                              className={`flex items-center justify-between gap-2 border px-3.5 py-3 text-left transition-colors ${
-                                checked
-                                  ? 'border-[#070708] bg-[#070708] text-[#F2F0EB]'
-                                  : 'border-[#070708]/20 hover:border-[#070708]'
-                              }`}
-                            >
-                              <div className="min-w-0">
-                                <p className="truncate text-[0.875rem] font-medium">
-                                  {addon.name[lang]}
-                                </p>
-                                <p
-                                  className={`tabular-nums text-[0.75rem] ${
-                                    checked ? 'text-[#B8B9BE]' : 'text-[#4E4C49]'
-                                  }`}
-                                >
-                                  +{addon.durationMin} min · +{addon.priceEur} €
-                                </p>
-                              </div>
-                              {checked && <Check className="h-4 w-4 shrink-0 text-[#A61720]" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div>
-                      <p className="text-[0.88rem] font-semibold text-[#070708]">{t.modeTitle}</p>
-                      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <button
-                          type="button"
-                          disabled={Boolean(activeService.isVipOnly)}
-                          onClick={() => setMode('studio')}
-                          className={`border p-3.5 text-left transition-colors ${
-                            activeService.isVipOnly
-                              ? 'cursor-not-allowed border-[#070708]/12 opacity-45'
-                              : mode === 'studio'
-                              ? 'border-[#070708] bg-[#070708] text-[#F2F0EB]'
-                              : 'border-[#070708]/22 hover:border-[#070708]'
-                          }`}
+                    {activeService.isVipOnly && (
+                      <div>
+                        <label
+                          htmlFor="drawer-venue"
+                          className="mb-1.5 block text-[0.86rem] font-medium text-[#070708]"
                         >
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-[0.92rem] font-semibold">
-                              {t.modeStudioTitle}
-                            </span>
-                            <span className="text-[0.75rem] opacity-75">{t.modeStudioPrice}</span>
-                          </div>
-                          <p
-                            className={`mt-1 text-[0.8rem] ${
-                              mode === 'studio' && !activeService.isVipOnly
-                                ? 'text-[#B8B9BE]'
-                                : 'text-[#4E4C49]'
-                            }`}
-                          >
-                            {t.modeStudioSub}
-                          </p>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setMode('vip')}
-                          className={`border p-3.5 text-left transition-colors ${
-                            mode === 'vip'
-                              ? 'border-[#A61720] bg-[#070708] text-[#F2F0EB]'
-                              : 'border-[#070708]/22 hover:border-[#070708]'
-                          }`}
-                        >
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-[0.92rem] font-semibold">{t.modeVipTitle}</span>
-                            <span
-                              className={`tabular-nums text-[0.75rem] ${
-                                mode === 'vip' ? 'text-[#E06C73]' : 'text-[#A61720]'
-                              }`}
-                            >
-                              {activeService.isVipOnly
-                                ? t.modeVipIncluded
-                                : `+${BARBER_CONFIG.vipUpgradeFee} €`}
-                            </span>
-                          </div>
-                          <p
-                            className={`mt-1 text-[0.8rem] ${
-                              mode === 'vip' ? 'text-[#B8B9BE]' : 'text-[#4E4C49]'
-                            }`}
-                          >
-                            {t.modeVipSub}
-                          </p>
-                        </button>
+                          {t.venueLabel}
+                        </label>
+                        <input
+                          id="drawer-venue"
+                          type="text"
+                          value={venueAddress}
+                          onChange={(e) => setVenueAddress(e.target.value)}
+                          placeholder={t.venuePlaceholder}
+                          className="w-full border border-[#070708]/24 bg-[#FAF9F6] px-3.5 py-2.5 text-[0.9375rem] outline-none focus:border-[#070708]"
+                        />
                       </div>
-
-                      {mode === 'vip' && (
-                        <div className="mt-3">
-                          <label
-                            htmlFor="drawer-venue"
-                            className="mb-1.5 block text-[0.85rem] font-medium text-[#070708]"
-                          >
-                            {t.venueLabel}
-                          </label>
-                          <input
-                            id="drawer-venue"
-                            type="text"
-                            value={venueAddress}
-                            onChange={(e) => setVenueAddress(e.target.value)}
-                            placeholder={t.venuePlaceholder}
-                            className="w-full border border-[#070708]/24 bg-[#FAF9F6] px-3.5 py-2.5 text-[0.9375rem] outline-none focus:border-[#070708]"
-                          />
-                        </div>
-                      )}
-                    </div>
+                    )}
                   </motion.div>
                 )}
 
@@ -538,11 +379,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                           <button
                             key={iso}
                             type="button"
-                            onClick={() => {
-                              setDateISO(iso);
-                              setSelectedSlot('');
-                              setError('');
-                            }}
+                            onClick={() => setDateISO(iso)}
                             className={`shrink-0 min-w-[68px] border px-2.5 py-3 text-center transition-colors ${
                               active
                                 ? 'border-[#A61720] bg-[#A61720] text-[#F2F0EB]'
@@ -563,63 +400,42 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       })}
                     </div>
 
-                    <div className="flex gap-6 border-b border-[#070708]/16">
-                      {(['morning', 'afternoon', 'night'] as SlotPeriod[]).map((p) => (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => setPeriod(p)}
-                          className={`border-b-2 pb-2.5 text-[0.9rem] font-medium transition-colors ${
-                            period === p
-                              ? 'border-[#A61720] text-[#070708]'
-                              : 'border-transparent text-[#4E4C49] hover:text-[#070708]'
-                          }`}
-                        >
-                          {t.periods[p]}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                      {BARBER_CONFIG.timeSlots[period].map((slot) => {
-                        const taken = occupiedSlots.has(slot);
-                        const active = selectedSlot === slot && !taken;
+                    <div className="grid grid-cols-1 gap-3">
+                      {BARBER_CONFIG.windows.map((win) => {
+                        const active = bookingWindow === win;
                         return (
                           <button
-                            key={slot}
+                            key={win}
                             type="button"
-                            disabled={taken}
-                            onClick={() => {
-                              setSelectedSlot(slot);
-                              setError('');
-                            }}
-                            className={`border px-3 py-3.5 text-center transition-colors ${
-                              taken
-                                ? 'cursor-not-allowed border-[#070708]/10 bg-[#E5E2DC] text-[#7C7D82] line-through'
-                                : active
-                                ? 'border-[#A61720] bg-[#A61720] text-[#F2F0EB]'
+                            onClick={() => setBookingWindow(win)}
+                            className={`flex items-center justify-between border px-4 py-4 text-left transition-colors ${
+                              active
+                                ? 'border-[#070708] bg-[#070708] text-[#F2F0EB]'
                                 : 'border-[#070708]/22 bg-[#FAF9F6] text-[#070708] hover:border-[#070708]'
                             }`}
                           >
-                            <span className="block tabular-nums font-display text-[0.95rem] font-medium">
-                              {slot}
-                            </span>
-                            <span className="mt-0.5 block text-[0.75rem] opacity-75">
-                              {taken ? t.booked : active ? t.selected : `${totalDurationMin} min`}
-                            </span>
+                            <div>
+                              <span className="block font-display text-[1rem] font-semibold">
+                                {wLabels[win]}
+                              </span>
+                              <span
+                                className={`mt-0.5 block text-[0.8rem] ${
+                                  active ? 'text-[#B8B9BE]' : 'text-[#4E4C49]'
+                                }`}
+                              >
+                                {wHints[win]}
+                              </span>
+                            </div>
+                            {active && <Check className="h-4 w-4 text-[#D42A35]" />}
                           </button>
                         );
                       })}
                     </div>
 
-                    {selectedSlot && !occupiedSlots.has(selectedSlot) && (
-                      <p className="text-[0.9rem] text-[#2F2E2B]">
-                        {formatReadableDate(dateISO, lang)} ·{' '}
-                        <span className="tabular-nums font-semibold">{selectedSlot}</span>
-                      </p>
-                    )}
-
-                    {error && <p className="text-[0.875rem] font-medium text-[#A61720]">{error}</p>}
+                    <p className="text-[0.9rem] text-[#2F2E2B]">
+                      {formatReadableDate(dateISO, lang)} ·{' '}
+                      <span className="font-semibold">{wLabels[bookingWindow]}</span>
+                    </p>
                   </motion.div>
                 )}
 
@@ -785,7 +601,6 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       </p>
                     </div>
 
-                    {/* Inked flash-sheet pass with subtle fine-line cybersigil watermark */}
                     <div className="relative overflow-hidden border border-[#070708] bg-[#FAF9F6] p-5">
                       <FooterSigilMark
                         size={112}
@@ -803,26 +618,18 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                           <dd className="font-medium text-right">{activeService.name[lang]}</dd>
                         </div>
                         <div className="flex justify-between gap-4">
-                          <dt className="text-[#4E4C49]">{t.ticketFields.addons}</dt>
-                          <dd className="text-right">
-                            {selectedAddons.length > 0
-                              ? selectedAddons.map((a) => a.name[lang]).join(', ')
-                              : t.ticketFields.none}
-                          </dd>
-                        </div>
-                        <div className="flex justify-between gap-4">
                           <dt className="text-[#4E4C49]">{t.ticketFields.mode}</dt>
                           <dd className="text-right">
                             {createdBooking.mode === 'vip'
                               ? t.ticketFields.modeVip
-                              : t.ticketFields.modeStudio}
+                              : t.ticketFields.modePrivate}
                           </dd>
                         </div>
                         <div className="flex justify-between gap-4">
                           <dt className="text-[#4E4C49]">{t.ticketFields.when}</dt>
-                          <dd className="tabular-nums font-medium text-right">
+                          <dd className="font-medium text-right">
                             {formatReadableDate(createdBooking.dateISO, lang)} ·{' '}
-                            {createdBooking.slot}
+                            {wLabels[createdBooking.window]}
                           </dd>
                         </div>
                         <div className="flex justify-between gap-4">
@@ -872,7 +679,13 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => downloadIcsInvite(createdBooking, activeService.name[lang])}
+                        onClick={() =>
+                          downloadIcsInvite(
+                            createdBooking,
+                            activeService.name[lang],
+                            wLabels[createdBooking.window]
+                          )
+                        }
                         className="inline-flex items-center gap-1.5 text-[#070708] underline underline-offset-4 hover:text-[#A61720]"
                       >
                         <Download className="h-3.5 w-3.5" />
@@ -894,11 +707,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-[0.75rem] text-[#4E4C49]">{t.totalLabel}</p>
-                    <p className="tabular-nums font-display text-[1.1rem] font-semibold">
-                      {totalPriceEur} €{' '}
-                      <span className="font-sans text-[0.85rem] font-normal text-[#4E4C49]">
-                        · {totalDurationMin} min
-                      </span>
+                    <p className="tabular-nums font-display text-[1.15rem] font-semibold">
+                      {totalPriceEur} €
                     </p>
                   </div>
                   <div className="flex items-center gap-3">

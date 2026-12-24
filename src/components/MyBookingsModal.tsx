@@ -28,6 +28,7 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
   onCancelBooking,
 }) => {
   const t = TRANSLATIONS[lang].myBookings;
+  const wLabels = TRANSLATIONS[lang].availability.windows;
   const reduced = useReducedMotion();
 
   useEffect(() => {
@@ -96,9 +97,9 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
                             {booking.totalPriceEur} €
                           </span>
                         </div>
-                        <p className="mt-1 tabular-nums text-[0.875rem] text-[#4E4C49]">
-                          {formatReadableDate(booking.dateISO, lang)} · {booking.slot} ·{' '}
-                          {booking.id}
+                        <p className="mt-1 text-[0.875rem] text-[#4E4C49]">
+                          {formatReadableDate(booking.dateISO, lang)} ·{' '}
+                          {wLabels[booking.window]} · {booking.id}
                         </p>
                         <div className="mt-3 flex flex-wrap items-center gap-4 text-[0.85rem]">
                           <a

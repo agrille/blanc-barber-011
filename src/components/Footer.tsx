@@ -21,9 +21,9 @@ export const Footer: React.FC<FooterProps> = ({ lang, onToggleLang, onOpenBookin
         <div className="flex flex-col gap-8 border-b border-[#F2F0EB]/14 pb-10 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <FooterSigilMark size={54} className="shrink-0 text-[#F2F0EB]" />
-            <p className="font-display text-[1.35rem] font-semibold tracking-[-0.03em]">
-              Blanc{' '}
-              <span className="font-serif italic font-normal text-[#D42A35]">011</span>
+            <p className="font-display text-[1.25rem] font-semibold tracking-[-0.03em]">
+              Andrew{' '}
+              <span className="font-serif italic font-normal text-[#D42A35]">Blanc</span>
             </p>
           </div>
 

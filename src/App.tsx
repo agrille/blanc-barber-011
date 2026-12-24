@@ -3,6 +3,7 @@ import {
   loadStoredBookings,
   saveStoredBookings,
   type BookingMode,
+  type BookingWindow,
   type Lang,
   type StoredBooking,
 } from './config/barber';
@@ -10,7 +11,6 @@ import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { CraftSection } from './components/CraftSection';
 import { LookbookSection } from './components/LookbookSection';
-import { KineticInkBand } from './components/KineticInkBand';
 import { ServicesSection } from './components/ServicesSection';
 import { BackstageSection } from './components/BackstageSection';
 import { SceneSection } from './components/SceneSection';
@@ -27,7 +27,7 @@ export const App: React.FC = () => {
   const [presetServiceId, setPresetServiceId] = useState<string | undefined>(undefined);
   const [presetMode, setPresetMode] = useState<BookingMode | undefined>(undefined);
   const [presetDateISO, setPresetDateISO] = useState<string | undefined>(undefined);
-  const [presetSlot, setPresetSlot] = useState<string | undefined>(undefined);
+  const [presetWindow, setPresetWindow] = useState<BookingWindow | undefined>(undefined);
   const [bookings, setBookings] = useState<StoredBooking[]>(() => loadStoredBookings());
 
   useEffect(() => {
@@ -38,12 +38,12 @@ export const App: React.FC = () => {
     serviceId?: string;
     mode?: BookingMode;
     dateISO?: string;
-    slot?: string;
+    window?: BookingWindow;
   }) => {
     setPresetServiceId(opts?.serviceId);
     setPresetMode(opts?.mode);
     setPresetDateISO(opts?.dateISO);
-    setPresetSlot(opts?.slot);
+    setPresetWindow(opts?.window);
     setDrawerOpen(true);
   };
 
@@ -78,15 +78,12 @@ export const App: React.FC = () => {
         <CraftSection lang={lang} />
         <LookbookSection
           lang={lang}
-          onSelectLook={(serviceId, isVip) =>
-            openBooking({ serviceId, mode: isVip ? 'vip' : 'studio' })
-          }
+          onSelectLook={(serviceId) => openBooking({ serviceId, mode: 'private' })}
         />
-        <KineticInkBand lang={lang} />
         <ServicesSection
           lang={lang}
           onSelectService={(serviceId, isVip) =>
-            openBooking({ serviceId, mode: isVip ? 'vip' : 'studio' })
+            openBooking({ serviceId, mode: isVip ? 'vip' : 'private' })
           }
         />
         <BackstageSection
@@ -94,15 +91,14 @@ export const App: React.FC = () => {
           onOpenBooking={(mode) =>
             openBooking({
               mode,
-              serviceId: mode === 'vip' ? 'vip-backstage' : undefined,
+              serviceId: mode === 'vip' ? 'vip-backstage' : 'cut',
             })
           }
         />
         <SceneSection lang={lang} />
         <QuickAvailabilitySection
           lang={lang}
-          existingBookings={bookings}
-          onPickSlot={(dateISO, slot) => openBooking({ dateISO, slot })}
+          onPickWindow={(dateISO, win) => openBooking({ dateISO, window: win })}
         />
         <StudioInfoSection lang={lang} onOpenBooking={() => openBooking()} />
       </main>
@@ -116,8 +112,7 @@ export const App: React.FC = () => {
         initialServiceId={presetServiceId}
         initialMode={presetMode}
         initialDateISO={presetDateISO}
-        initialSlot={presetSlot}
-        existingBookings={bookings}
+        initialWindow={presetWindow}
         onBookingCreated={handleBookingCreated}
       />
 
