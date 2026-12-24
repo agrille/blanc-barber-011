@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId, useMemo } from 'react';
 import { motion, useReducedMotion, useTransform, type MotionValue } from 'framer-motion';
 
 interface SigilDividerFiligreeProps {
@@ -7,7 +7,7 @@ interface SigilDividerFiligreeProps {
 }
 
 /**
- * Gem-free organic cybersigilism thorn branch drawing in on scroll.
+ * Blender-inspired ribbed micro-spine divider in moody dark gunmetal gray & oxblood red.
  * Zero 4-point stars / sparkles.
  */
 export const SigilDividerFiligree: React.FC<SigilDividerFiligreeProps> = ({
@@ -15,73 +15,121 @@ export const SigilDividerFiligree: React.FC<SigilDividerFiligreeProps> = ({
   className = '',
 }) => {
   const reduced = useReducedMotion();
-  const baseColor = tone === 'dark' ? '#C9CBD1' : '#070708';
-  const accentColor = tone === 'dark' ? '#D42A35' : '#A61720';
+  const rawId = useId();
+  const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const grayGradId = `rib-gray-${uid}`;
+  const redGradId = `rib-red-${uid}`;
+
+  const ribs = useMemo(() => {
+    const count = 92;
+    return Array.from({ length: count }, (_, i) => {
+      const u = i / (count - 1);
+      const x = 18 + u * 1164;
+      const twist = Math.sin(u * Math.PI * 2.25 + 0.35);
+      const env = Math.pow(Math.sin(u * Math.PI), 0.52);
+      const h = (4.5 + 19 * Math.abs(twist)) * env;
+      const cy = 28 + Math.sin(u * Math.PI * 2.0 - 0.45) * 6;
+      const tilt = twist * 6.4;
+      const d = `M ${(x - tilt).toFixed(1)} ${(cy - h).toFixed(1)} C ${(x + tilt * 1.4).toFixed(1)} ${(cy - h * 0.3).toFixed(1)}, ${(x - tilt * 1.4).toFixed(1)} ${(cy + h * 0.3).toFixed(1)}, ${(x + tilt).toFixed(1)} ${(cy + h).toFixed(1)}`;
+
+      // Main oxblood red accent woven through the right-of-center twist swell (54..68)
+      // plus a subtle 4-rib crimson echo at the left swell (21..24)
+      const isMainRed = i >= 54 && i <= 68;
+      const isEchoRed = i >= 21 && i <= 24;
+      const isRed = isMainRed || isEchoRed;
+
+      const peakBoost = isMainRed
+        ? 1 - Math.abs(i - 61) / 9
+        : isEchoRed
+          ? 0.72
+          : 0;
+      const strokeWidth = 1.65 + 1.6 * Math.abs(twist) * env + (isRed ? 0.35 * peakBoost : 0);
+      const opacity = isRed
+        ? Math.min(1, 0.72 + 0.28 * Math.max(env, peakBoost))
+        : 0.48 + 0.5 * env;
+
+      return { key: i, d, isRed, strokeWidth, opacity };
+    });
+  }, []);
+
+  const defs =
+    tone === 'dark' ? (
+      <defs>
+        <linearGradient id={grayGradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#26282e" />
+          <stop offset="26%" stopColor="#8a8f9c" />
+          <stop offset="52%" stopColor="#32353d" />
+          <stop offset="78%" stopColor="#b0b5c2" />
+          <stop offset="100%" stopColor="#23252a" />
+        </linearGradient>
+        <linearGradient id={redGradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#7a1017" />
+          <stop offset="28%" stopColor="#e2313d" />
+          <stop offset="52%" stopColor="#99141d" />
+          <stop offset="78%" stopColor="#f24b56" />
+          <stop offset="100%" stopColor="#690c13" />
+        </linearGradient>
+      </defs>
+    ) : (
+      <defs>
+        <linearGradient id={grayGradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#0d0d10" />
+          <stop offset="30%" stopColor="#484b54" />
+          <stop offset="55%" stopColor="#18191d" />
+          <stop offset="80%" stopColor="#5a5e68" />
+          <stop offset="100%" stopColor="#0a0a0c" />
+        </linearGradient>
+        <linearGradient id={redGradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#5b0a10" />
+          <stop offset="30%" stopColor="#A61720" />
+          <stop offset="55%" stopColor="#6f0f16" />
+          <stop offset="80%" stopColor="#D42A35" />
+          <stop offset="100%" stopColor="#4b080d" />
+        </linearGradient>
+      </defs>
+    );
+
+  const paths = ribs.map((rib) => (
+    <path
+      key={rib.key}
+      d={rib.d}
+      stroke={`url(#${rib.isRed ? redGradId : grayGradId})`}
+      strokeWidth={rib.strokeWidth.toFixed(2)}
+      strokeOpacity={rib.opacity.toFixed(2)}
+      strokeLinecap="round"
+    />
+  ));
 
   if (reduced) {
     return (
       <svg
-        viewBox="0 0 1200 72"
+        viewBox="0 0 1200 56"
         fill="none"
         preserveAspectRatio="xMidYMid meet"
         aria-hidden="true"
         className={`pointer-events-none w-full ${className}`}
       >
-        <path
-          d="M12 38 C185 32, 390 18, 595 36 C785 52, 995 40, 1188 34 C995 44, 785 56, 595 40 C390 22, 185 36, 12 38 Z"
-          fill={accentColor}
-          fillOpacity="0.86"
-        />
-        <path
-          d="M210 30 C285 10, 365 8, 438 26 C366 16, 286 18, 210 30 Z"
-          fill={baseColor}
-          fillOpacity="0.58"
-        />
-        <path
-          d="M990 42 C915 62, 835 64, 762 46 C834 56, 914 54, 990 42 Z"
-          fill={baseColor}
-          fillOpacity="0.58"
-        />
+        {defs}
+        {paths}
       </svg>
     );
   }
 
   return (
     <motion.svg
-      viewBox="0 0 1200 72"
+      viewBox="0 0 1200 56"
       fill="none"
       preserveAspectRatio="xMidYMid meet"
       aria-hidden="true"
       initial={{ opacity: 0, scaleX: 0.72 }}
       whileInView={{ opacity: 1, scaleX: 1 }}
       viewport={{ once: true, amount: 0.45 }}
-      transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
       style={{ transformOrigin: '50% 50%' }}
       className={`pointer-events-none w-full ${className}`}
     >
-      {/* Intertwined sweeping curved blades — organic S-curve, zero diamond/gem */}
-      <path
-        d="M12 38 C185 32, 390 18, 595 36 C785 52, 995 40, 1188 34 C995 44, 785 56, 595 40 C390 22, 185 36, 12 38 Z"
-        fill={accentColor}
-        fillOpacity="0.88"
-      />
-      <path
-        d="M210 30 C285 10, 365 8, 438 26 C366 16, 286 18, 210 30 Z"
-        fill={baseColor}
-        fillOpacity="0.62"
-      />
-      <path
-        d="M990 42 C915 62, 835 64, 762 46 C834 56, 914 54, 990 42 Z"
-        fill={baseColor}
-        fillOpacity="0.62"
-      />
-      <path
-        d="M525 36 C568 12, 622 60, 675 36"
-        stroke={baseColor}
-        strokeWidth="0.9"
-        strokeOpacity="0.65"
-        strokeLinecap="round"
-      />
+      {defs}
+      {paths}
     </motion.svg>
   );
 };

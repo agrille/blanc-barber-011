@@ -9,199 +9,522 @@ interface CyberSigil3DCanvasProps {
   className?: string;
 }
 
-interface Vec3 {
-  x: number;
-  y: number;
-  z: number;
+type V3 = [number, number, number];
+
+const v3 = {
+  sub: (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  add: (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  scale: (a: V3, s: number): V3 => [a[0] * s, a[1] * s, a[2] * s],
+  dot: (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a: V3, b: V3): V3 => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ],
+  norm: (a: V3): V3 => {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  },
+};
+
+function rotAxis(v: V3, k: V3, th: number): V3 {
+  const c = Math.cos(th);
+  const s = Math.sin(th);
+  const kdv = v3.dot(k, v);
+  const kxv = v3.cross(k, v);
+  return [
+    v[0] * c + kxv[0] * s + k[0] * kdv * (1 - c),
+    v[1] * c + kxv[1] * s + k[1] * kdv * (1 - c),
+    v[2] * c + kxv[2] * s + k[2] * kdv * (1 - c),
+  ];
 }
 
-interface SigilStrand {
-  pts: Vec3[];
-  maxWidth: number;
-  color: 'chrome' | 'oxblood' | 'ash';
-  baseAlpha: number;
+function evalCubic(p0: V3, p1: V3, p2: V3, p3: V3, t: number): V3 {
+  const u = 1 - t;
+  const u2 = u * u;
+  const u3 = u2 * u;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return [
+    u3 * p0[0] + 3 * u2 * t * p1[0] + 3 * u * t2 * p2[0] + t3 * p3[0],
+    u3 * p0[1] + 3 * u2 * t * p1[1] + 3 * u * t2 * p2[1] + t3 * p3[1],
+    u3 * p0[2] + 3 * u2 * t * p1[2] + 3 * u * t2 * p2[2] + t3 * p3[2],
+  ];
+}
+
+interface StrandSpec {
+  ribs: number;
+  lenSegs: number;
+  radialSides: number;
+  mat: number; // 0.0 = dark gunmetal chrome, 1.0 = metallic oxblood crimson
+  posFn: (u: number) => V3;
+  halfHeightFn: (u: number) => number;
+  sBendFn: (u: number) => number;
+  twistFn: (u: number) => number;
+  thicknessFn: (u: number) => number;
+}
+
+interface GeoBuffers {
+  positions: number[];
+  normals: number[];
+  aos: number[];
+  mats: number[];
+  indices: number[];
 }
 
 /**
- * Pure-math 3D parametric cybersigilism ribbon renderer (zero Three.js bundle cost).
- * Builds coupled harmonic/torus-inspired tapered thorn strands with real perspective
- * projection, Z-depth cueing, subtle orbital + pointer + scroll rotation, auto-pause
- * when offscreen/hidden, and a static frame under prefers-reduced-motion.
+ * Generates solid S-curved beveled metallic ribs along a 3D spine using
+ * Bishop parallel-transport framing (zero gimbal flip).
  */
-function buildSigilStrands(variant: 'hero' | 'section'): SigilStrand[] {
-  const strands: SigilStrand[] = [];
-  const sampleCount = variant === 'hero' ? 68 : 54;
-  const scaleX = variant === 'hero' ? 1.0 : 0.72;
-  const scaleY = variant === 'hero' ? 1.0 : 0.85;
+function appendRibbedStrand(geo: GeoBuffers, spec: StrandSpec) {
+  const { ribs, lenSegs, radialSides, mat, posFn, halfHeightFn, sBendFn, twistFn, thicknessFn } =
+    spec;
 
-  const addStrand = (
-    maxWidth: number,
-    color: 'chrome' | 'oxblood' | 'ash',
-    baseAlpha: number,
-    fn: (t: number) => Vec3
-  ) => {
-    const pts: Vec3[] = [];
-    for (let i = 0; i <= sampleCount; i++) {
-      const t = i / sampleCount;
-      const p = fn(t);
-      pts.push({ x: p.x * scaleX, y: p.y * scaleY, z: p.z });
+  const centers: V3[] = [];
+  const tangents: V3[] = [];
+  const us: number[] = [];
+  const eps = 0.0025;
+
+  for (let i = 0; i < ribs; i++) {
+    const u = ribs > 1 ? i / (ribs - 1) : 0;
+    us.push(u);
+    centers.push(posFn(u));
+    const pNext = posFn(Math.min(1, u + eps));
+    const pPrev = posFn(Math.max(0, u - eps));
+    tangents.push(v3.norm(v3.sub(pNext, pPrev)));
+  }
+
+  // Parallel transport frames
+  const frameN: V3[] = [];
+  const frameB: V3[] = [];
+  const refUp: V3 = Math.abs(tangents[0][1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const n0 = v3.norm(v3.sub(refUp, v3.scale(tangents[0], v3.dot(refUp, tangents[0]))));
+  frameN.push(n0);
+  frameB.push(v3.norm(v3.cross(tangents[0], n0)));
+
+  for (let i = 1; i < ribs; i++) {
+    const prevN = frameN[i - 1];
+    const t = tangents[i];
+    const n = v3.norm(v3.sub(prevN, v3.scale(t, v3.dot(prevN, t))));
+    frameN.push(n);
+    frameB.push(v3.norm(v3.cross(t, n)));
+  }
+
+  for (let i = 0; i < ribs; i++) {
+    const u = us[i];
+    const center = centers[i];
+    const T = tangents[i];
+    const twist = twistFn(u);
+    const N = rotAxis(frameN[i], T, twist);
+    const B = v3.norm(v3.cross(T, N));
+
+    const halfH = halfHeightFn(u);
+    const sBend = sBendFn(u);
+    const thick = thicknessFn(u);
+
+    const spinePts: V3[] = [];
+    for (let j = 0; j <= lenSegs; j++) {
+      const s = (j / lenSegs) * 2 - 1;
+      const yOff = s * halfH;
+      const zOff = Math.sin(s * Math.PI * 0.92) * sBend;
+      spinePts.push(v3.add(center, v3.add(v3.scale(N, yOff), v3.scale(B, zOff))));
     }
-    strands.push({ pts, maxWidth, color, baseAlpha });
-  };
 
-  // 1-2: Wide asymmetric sweeping winged Lissajous ribbons (chrome)
-  addStrand(6.4, 'chrome', 0.58, (t) => {
-    const u = (t - 0.5) * 2; // -1..1
-    return {
-      x: u * 610,
-      y: Math.sin(u * 2.15 + 0.25) * 195 + Math.cos(u * 4.3) * 42,
-      z: Math.sin(u * 2.8) * 145 + Math.cos(u * 1.4) * 35,
-    };
-  });
+    const spineTan: V3[] = [];
+    for (let j = 0; j <= lenSegs; j++) {
+      const pA = spinePts[Math.max(0, j - 1)];
+      const pB = spinePts[Math.min(lenSegs, j + 1)];
+      spineTan.push(v3.norm(v3.sub(pB, pA)));
+    }
 
-  addStrand(5.6, 'chrome', 0.5, (t) => {
-    const u = (t - 0.5) * 2;
-    return {
-      x: u * 595,
-      y: -Math.sin(u * 1.9 - 0.32) * 210 + Math.sin(u * 3.8) * 36,
-      z: -Math.cos(u * 2.6 + 0.4) * 155,
-    };
-  });
+    const baseVert = geo.positions.length / 3;
+    const prevC = centers[Math.max(0, i - 1)];
+    const nextC = centers[Math.min(ribs - 1, i + 1)];
+    const curv = Math.hypot(
+      prevC[0] + nextC[0] - 2 * center[0],
+      prevC[1] + nextC[1] - 2 * center[1],
+      prevC[2] + nextC[2] - 2 * center[2]
+    );
+    const baseAO = Math.max(0.45, Math.min(1.0, 0.98 - curv * 5.8));
 
-  // 3-4: Sharp oxblood crossing orbital thorn-needles
-  addStrand(4.2, 'oxblood', 0.88, (t) => {
-    const u = (t - 0.5) * 2;
-    return {
-      x: u * 660,
-      y: Math.sin(u * 1.65 - 0.5) * 78 + Math.sin(u * 5.2) * 18,
-      z: Math.cos(u * 3.1) * 115,
-    };
-  });
+    for (let j = 0; j <= lenSegs; j++) {
+      const s = (j / lenSegs) * 2 - 1;
+      const pt = spinePts[j];
+      const st = spineTan[j];
+      const sideA = T;
+      const sideB = v3.norm(v3.cross(st, sideA));
 
-  addStrand(3.4, 'oxblood', 0.78, (t) => {
-    const u = (t - 0.5) * 2;
-    return {
-      x: Math.sin(u * 2.3 + 0.4) * 110 + Math.cos(u * 4.5) * 26,
-      y: u * 315,
-      z: Math.sin(u * 3.0) * 135,
-    };
-  });
+      // Rounded machined taper at rib tips
+      const tipEnv = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(s), 4.4)), 0.44);
+      const rT = thick * 0.48 * (0.08 + 0.92 * tipEnv);
+      const rB = thick * 1.18 * (0.08 + 0.92 * tipEnv);
+      const ribAO = baseAO * (0.64 + 0.36 * Math.abs(s));
 
-  // 5-6: Coupled trefoil-like asymmetric intertwined cybersigil loops (3D knot feel)
-  addStrand(4.8, 'chrome', 0.48, (t) => {
-    const a = t * Math.PI * 2;
-    return {
-      x: (Math.sin(a) + 1.45 * Math.sin(2 * a)) * 118 - 16,
-      y: (Math.cos(a) - 1.35 * Math.cos(2 * a)) * 84 + 10,
-      z: Math.sin(3 * a) * 138,
-    };
-  });
+      for (let k = 0; k < radialSides; k++) {
+        const ang = (k / radialSides) * Math.PI * 2;
+        const ca = Math.cos(ang);
+        const sa = Math.sin(ang);
 
-  addStrand(2.8, 'oxblood', 0.72, (t) => {
-    const a = t * Math.PI * 2 + 0.65;
-    return {
-      x: (Math.sin(a) + 1.25 * Math.sin(2 * a)) * 145 + 24,
-      y: (Math.cos(a) - 1.15 * Math.cos(2 * a)) * 96 - 14,
-      z: -Math.cos(3 * a) * 142,
-    };
-  });
+        geo.positions.push(
+          pt[0] + sideA[0] * ca * rT + sideB[0] * sa * rB,
+          pt[1] + sideA[1] * ca * rT + sideB[1] * sa * rB,
+          pt[2] + sideA[2] * ca * rT + sideB[2] * sa * rB
+        );
 
-  // 7-10: Forked organic curved spurs breaking symmetry outward
-  addStrand(3.2, 'ash', 0.58, (t) => {
-    const angle = 0.25 + t * 2.35;
-    return {
-      x: -140 - Math.cos(angle * 0.85) * (120 + t * 340),
-      y: -60 - Math.sin(angle * 1.15) * (90 + t * 210),
-      z: Math.sin(t * Math.PI * 2) * 120,
-    };
-  });
+        const nn = v3.norm([
+          sideA[0] * (ca / (rT || 1)) + sideB[0] * (sa / (rB || 1)),
+          sideA[1] * (ca / (rT || 1)) + sideB[1] * (sa / (rB || 1)),
+          sideA[2] * (ca / (rT || 1)) + sideB[2] * (sa / (rB || 1)),
+        ]);
+        geo.normals.push(nn[0], nn[1], nn[2]);
+        geo.aos.push(ribAO * (0.76 + 0.24 * Math.max(0, sa * 0.6 + 0.4)));
+        geo.mats.push(mat);
+      }
+    }
 
-  addStrand(3.0, 'ash', 0.55, (t) => {
-    const angle = 0.5 + t * 2.25;
-    return {
-      x: 130 + Math.cos(angle * 0.88) * (110 + t * 360),
-      y: -40 - Math.sin(angle * 1.2) * (100 + t * 195),
-      z: -Math.sin(t * Math.PI * 2 + 0.5) * 125,
-    };
-  });
-
-  addStrand(2.6, 'chrome', 0.44, (t) => {
-    const angle = 0.3 + t * 2.4;
-    return {
-      x: -110 - Math.cos(angle * 0.78) * (135 + t * 320),
-      y: 70 + Math.sin(angle * 1.1) * (85 + t * 205),
-      z: Math.cos(t * Math.PI * 2) * 130,
-    };
-  });
-
-  addStrand(2.6, 'ash', 0.52, (t) => {
-    const angle = 0.2 + t * 2.5;
-    return {
-      x: 115 + Math.cos(angle * 0.82) * (125 + t * 335),
-      y: 80 + Math.sin(angle * 1.05) * (92 + t * 190),
-      z: Math.sin(t * Math.PI * 2 + 1.1) * 115,
-    };
-  });
-
-  // 11-12: Fine barbed orbital rings tilted in 3D space
-  addStrand(1.9, 'chrome', 0.38, (t) => {
-    const a = t * Math.PI * 2;
-    return {
-      x: Math.cos(a) * 345,
-      y: Math.sin(a) * 132 + Math.cos(a * 2) * 28,
-      z: Math.sin(a) * 165,
-    };
-  });
-
-  addStrand(1.7, 'oxblood', 0.54, (t) => {
-    const a = t * Math.PI * 2;
-    return {
-      x: Math.cos(a) * 270 - Math.sin(a * 2) * 24,
-      y: Math.sin(a) * 215,
-      z: Math.cos(a) * 160,
-    };
-  });
-
-  return strands;
+    for (let j = 0; j < lenSegs; j++) {
+      const r0 = baseVert + j * radialSides;
+      const r1 = baseVert + (j + 1) * radialSides;
+      for (let k = 0; k < radialSides; k++) {
+        const kn = (k + 1) % radialSides;
+        const a = r0 + k;
+        const b = r0 + kn;
+        const c = r1 + kn;
+        const d = r1 + k;
+        geo.indices.push(a, b, c, a, c, d);
+      }
+    }
+  }
 }
 
-function projectPoint(
-  p: Vec3,
-  rx: number,
-  ry: number,
-  rz: number,
-  cx: number,
-  cy: number,
-  fitScale: number,
-  focal: number
-) {
-  // Rotate around Y
-  const cy1 = Math.cos(ry);
-  const sy1 = Math.sin(ry);
-  const x1 = p.x * cy1 + p.z * sy1;
-  const z1 = -p.x * sy1 + p.z * cy1;
+/**
+ * Reconstructs the classic v5 HeroSigilCrown radial cybersigilism silhouette
+ * (4 sweeping radial wings, 4 barbed spurs, central oxblood cross-needles &
+ * inner S-tendril — zero 4-point Gemini stars) as solid 3D ribbed arrays.
+ */
+function buildV5RibbedCybersigil(variant: 'hero' | 'section'): GeoBuffers {
+  const geo: GeoBuffers = { positions: [], normals: [], aos: [], mats: [], indices: [] };
+  const s = variant === 'hero' ? 1.0 : 0.78;
+  const wingRibs = variant === 'hero' ? 42 : 30;
+  const spurRibs = variant === 'hero' ? 18 : 14;
 
-  // Rotate around X
-  const cx1 = Math.cos(rx);
-  const sx1 = Math.sin(rx);
-  const y2 = p.y * cx1 - z1 * sx1;
-  const z2 = p.y * sx1 + z1 * cx1;
+  // 4 Sweeping radial dark-chrome wings mapped directly from v5 HeroSigilCrown
+  const wings: Array<{ p: [V3, V3, V3, V3]; twistSign: number; zSign: number }> = [
+    // Upper-left wing
+    {
+      p: [
+        [0, 0, 0],
+        [-0.44 * s, 0.11 * s, 0.22 * s],
+        [-1.37 * s, 0.84 * s, 0.56 * s],
+        [-2.95 * s, 1.08 * s, 0.16 * s],
+      ],
+      twistSign: 1,
+      zSign: 1,
+    },
+    // Upper-right wing
+    {
+      p: [
+        [0, 0, 0],
+        [0.47 * s, 0.1 * s, -0.2 * s],
+        [1.44 * s, 0.79 * s, -0.54 * s],
+        [3.01 * s, 1.0 * s, -0.14 * s],
+      ],
+      twistSign: -1,
+      zSign: -1,
+    },
+    // Lower-left wing
+    {
+      p: [
+        [0, 0, 0],
+        [-0.45 * s, -0.12 * s, -0.18 * s],
+        [-1.46 * s, -0.86 * s, -0.5 * s],
+        [-2.9 * s, -1.08 * s, -0.12 * s],
+      ],
+      twistSign: -1,
+      zSign: -1,
+    },
+    // Lower-right wing
+    {
+      p: [
+        [0, 0, 0],
+        [0.44 * s, -0.09 * s, 0.2 * s],
+        [1.48 * s, -0.75 * s, 0.52 * s],
+        [2.92 * s, -0.96 * s, 0.16 * s],
+      ],
+      twistSign: 1,
+      zSign: 1,
+    },
+  ];
 
-  // Rotate around Z
-  const cz1 = Math.cos(rz);
-  const sz1 = Math.sin(rz);
-  const x3 = x1 * cz1 - y2 * sz1;
-  const y3 = x1 * sz1 + y2 * cz1;
+  for (const w of wings) {
+    appendRibbedStrand(geo, {
+      ribs: wingRibs,
+      lenSegs: 10,
+      radialSides: 6,
+      mat: 0.0,
+      posFn: (u) => evalCubic(w.p[0], w.p[1], w.p[2], w.p[3], u),
+      // Wide dramatic mid-wing tapering razor-sharp toward root and wing tip
+      halfHeightFn: (u) =>
+        (0.03 + 0.34 * Math.pow(Math.sin(Math.pow(u, 0.72) * Math.PI), 0.9)) * s,
+      sBendFn: (u) => 0.16 * Math.sin(u * Math.PI) * w.zSign * s,
+      twistFn: (u) => u * Math.PI * 1.45 * w.twistSign + 0.32 * Math.sin(u * Math.PI * 2),
+      thicknessFn: (u) => (0.015 + 0.019 * Math.sin(u * Math.PI)) * s,
+    });
+  }
 
-  const persp = focal / Math.max(180, focal + z2);
-  return {
-    sx: cx + x3 * persp * fitScale,
-    sy: cy + y3 * persp * fitScale,
-    z: z2,
-    persp,
-  };
+  // 4 Sharp barbed wing spurs branching from the 4 elbows
+  const spurs: Array<{ p: [V3, V3, V3, V3]; twistSign: number }> = [
+    {
+      p: [
+        [-1.37 * s, 0.84 * s, 0.56 * s],
+        [-1.28 * s, 1.06 * s, 0.42 * s],
+        [-1.32 * s, 1.28 * s, 0.18 * s],
+        [-1.52 * s, 1.46 * s, -0.05 * s],
+      ],
+      twistSign: 1,
+    },
+    {
+      p: [
+        [1.44 * s, 0.79 * s, -0.54 * s],
+        [1.34 * s, 1.02 * s, -0.38 * s],
+        [1.42 * s, 1.25 * s, -0.15 * s],
+        [1.66 * s, 1.43 * s, 0.08 * s],
+      ],
+      twistSign: -1,
+    },
+    {
+      p: [
+        [-1.46 * s, -0.86 * s, -0.5 * s],
+        [-1.6 * s, -1.06 * s, -0.36 * s],
+        [-1.62 * s, -1.27 * s, -0.12 * s],
+        [-1.48 * s, -1.47 * s, 0.1 * s],
+      ],
+      twistSign: -1,
+    },
+    {
+      p: [
+        [1.48 * s, -0.75 * s, 0.52 * s],
+        [1.66 * s, -0.94 * s, 0.36 * s],
+        [1.68 * s, -1.19 * s, 0.14 * s],
+        [1.5 * s, -1.41 * s, -0.08 * s],
+      ],
+      twistSign: 1,
+    },
+  ];
+
+  for (const sp of spurs) {
+    appendRibbedStrand(geo, {
+      ribs: spurRibs,
+      lenSegs: 8,
+      radialSides: 6,
+      mat: 0.0,
+      posFn: (u) => evalCubic(sp.p[0], sp.p[1], sp.p[2], sp.p[3], u),
+      halfHeightFn: (u) => (0.02 + 0.17 * Math.sin(Math.pow(u, 0.68) * Math.PI)) * s,
+      sBendFn: (u) => 0.08 * Math.sin(u * Math.PI) * sp.twistSign * s,
+      twistFn: (u) => u * Math.PI * 1.15 * sp.twistSign,
+      thicknessFn: (u) => (0.011 + 0.012 * Math.sin(u * Math.PI)) * s,
+    });
+  }
+
+  // Horizontal asymmetric oxblood needle spine (aMat = 1.0)
+  appendRibbedStrand(geo, {
+    ribs: variant === 'hero' ? 54 : 38,
+    lenSegs: 8,
+    radialSides: 6,
+    mat: 1.0,
+    posFn: (u) =>
+      evalCubic(
+        [-3.03 * s, -0.06 * s, -0.18 * s],
+        [-1.2 * s, 0.02 * s, 0.28 * s],
+        [1.2 * s, 0.02 * s, -0.28 * s],
+        [3.04 * s, 0.16 * s, 0.18 * s],
+        u
+      ),
+    halfHeightFn: (u) => (0.02 + 0.2 * Math.pow(Math.sin(u * Math.PI), 0.78)) * s,
+    sBendFn: (u) => 0.1 * Math.cos(u * Math.PI * 2) * s,
+    twistFn: (u) => u * Math.PI * 2.0,
+    thicknessFn: (u) => (0.011 + 0.012 * Math.sin(u * Math.PI)) * s,
+  });
+
+  // Vertical asymmetric oxblood spine (aMat = 1.0)
+  appendRibbedStrand(geo, {
+    ribs: variant === 'hero' ? 34 : 24,
+    lenSegs: 8,
+    radialSides: 6,
+    mat: 1.0,
+    posFn: (u) =>
+      evalCubic(
+        [-0.04 * s, 1.52 * s, -0.22 * s],
+        [0.02 * s, 0.52 * s, 0.26 * s],
+        [-0.02 * s, -0.52 * s, -0.26 * s],
+        [0.05 * s, -1.53 * s, 0.2 * s],
+        u
+      ),
+    halfHeightFn: (u) => (0.018 + 0.16 * Math.sin(u * Math.PI)) * s,
+    sBendFn: (u) => 0.075 * Math.sin(u * Math.PI * 2) * s,
+    twistFn: (u) => -u * Math.PI * 1.65,
+    thicknessFn: (u) => (0.01 + 0.01 * Math.sin(u * Math.PI)) * s,
+  });
+
+  // Central oxblood S-wave tendril hugging behind the portrait (aMat = 1.0)
+  appendRibbedStrand(geo, {
+    ribs: variant === 'hero' ? 36 : 26,
+    lenSegs: 8,
+    radialSides: 6,
+    mat: 1.0,
+    posFn: (u) =>
+      evalCubic(
+        [-1.01 * s, 0, -0.1 * s],
+        [-0.52 * s, 0.36 * s, 0.42 * s],
+        [0.52 * s, -0.36 * s, -0.42 * s],
+        [1.01 * s, 0.03 * s, 0.1 * s],
+        u
+      ),
+    halfHeightFn: (u) => (0.02 + 0.13 * Math.sin(u * Math.PI)) * s,
+    sBendFn: (u) => 0.065 * Math.sin(u * Math.PI) * s,
+    twistFn: (u) => u * Math.PI * 1.8,
+    thicknessFn: (u) => (0.01 + 0.01 * Math.sin(u * Math.PI)) * s,
+  });
+
+  return geo;
 }
 
+function mat4Perspective(fovRad: number, aspect: number, near: number, far: number) {
+  const f = 1.0 / Math.tan(fovRad / 2);
+  const nf = 1 / (near - far);
+  return new Float32Array([
+    f / aspect, 0, 0, 0,
+    0, f, 0, 0,
+    0, 0, (far + near) * nf, -1,
+    0, 0, 2 * far * near * nf, 0,
+  ]);
+}
+
+function mat4Model(rx: number, ry: number, rz: number, tz: number, scale: number) {
+  const cx = Math.cos(rx);
+  const sx = Math.sin(rx);
+  const cy = Math.cos(ry);
+  const sy = Math.sin(ry);
+  const cz = Math.cos(rz);
+  const sz = Math.sin(rz);
+
+  const m00 = (cy * cz + sy * sx * sz) * scale;
+  const m01 = (-cy * sz + sy * sx * cz) * scale;
+  const m02 = sy * cx * scale;
+  const m10 = cx * sz * scale;
+  const m11 = cx * cz * scale;
+  const m12 = -sx * scale;
+  const m20 = (-sy * cz + cy * sx * sz) * scale;
+  const m21 = (sy * sz + cy * sx * cz) * scale;
+  const m22 = cy * cx * scale;
+
+  return new Float32Array([
+    m00, m10, m20, 0,
+    m01, m11, m21, 0,
+    m02, m12, m22, 0,
+    0, 0, tz, 1,
+  ]);
+}
+
+const VERT_SRC = `
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute float aAO;
+  attribute float aMat;
+
+  uniform mat4 uProj;
+  uniform mat4 uModel;
+
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNorm;
+  varying float vAO;
+  varying float vMat;
+
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNorm = normalize(mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * aNorm);
+    vAO = aAO;
+    vMat = aMat;
+    gl_Position = uProj * wp;
+  }
+`;
+
+// Analytical Blender studio chrome & anodized metallic oxblood shader
+const FRAG_SRC = `
+  precision highp float;
+
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNorm;
+  varying float vAO;
+  varying float vMat;
+
+  uniform float uTime;
+
+  void main() {
+    vec3 N = normalize(vWorldNorm);
+    vec3 V = normalize(-vWorldPos);
+    vec3 R = reflect(-V, N);
+
+    float phase = sin(uTime * 0.35) * 0.08;
+
+    // Angled studio softbox light strips for crisp ribbed metallic bands
+    float s1 = smoothstep(0.32, 0.86, dot(R, normalize(vec3(0.36 + phase, 0.88, 0.38))));
+    float s2 = smoothstep(0.45, 0.90, dot(R, normalize(vec3(-0.84, 0.32, 0.42 - phase))));
+    float s3 = smoothstep(0.55, 0.94, dot(R, normalize(vec3(0.78, -0.45, 0.35))));
+    float band = exp(-pow((R.y - 0.12 - phase * 0.6) * 5.2, 2.0)) * 0.85;
+    float razorStripe = pow(max(0.0, sin((R.y * 5.4 + R.x * 2.1 + phase * 3.0) * 1.35)), 6.0) * 0.72;
+
+    float ndv = max(dot(N, V), 0.0);
+    float fresnel = pow(1.0 - ndv, 3.0);
+
+    float lum = s1 * 1.25 + s2 * 1.0 + s3 * 0.85 + band * 0.62 + razorStripe * 0.52 + fresnel * 0.46;
+
+    // Material 0: Dark gunmetal brushed chrome with subtle oxblood under-bounce
+    vec3 gunmetal = vec3(0.03, 0.032, 0.038) + vec3(0.76, 0.79, 0.85) * lum * 0.82;
+    float underRim = smoothstep(-0.18, -0.92, R.y) * (0.45 + 0.55 * fresnel);
+    gunmetal += vec3(0.84, 0.12, 0.17) * underRim * 0.24;
+
+    // Material 1: Anodized metallic oxblood crimson with chrome-white specular edges
+    vec3 oxblood = vec3(0.11, 0.015, 0.022)
+      + vec3(0.83, 0.16, 0.21) * (0.38 + lum * 0.72)
+      + vec3(0.95, 0.82, 0.84) * pow(max(0.0, s1), 2.8) * 0.52
+      + vec3(0.92, 0.24, 0.28) * fresnel * 0.42;
+
+    vec3 col = mix(gunmetal, oxblood, vMat);
+    col *= mix(0.32, 1.08, vAO);
+
+    // Subtle depth fade into #070708 while keeping canvas pixels solid for clean compositing
+    float dist = length(vWorldPos);
+    float fog = smoothstep(9.2, 4.4, dist);
+    col = mix(vec3(0.027, 0.027, 0.031), col, clamp(fog, 0.24, 1.0));
+
+    // Filmic roll-off
+    col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+    col = clamp(col, 0.0, 1.0);
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+function compileShader(gl: WebGLRenderingContext, type: number, src: string) {
+  const sh = gl.createShader(type);
+  if (!sh) throw new Error('Unable to create WebGL shader');
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    const info = gl.getShaderInfoLog(sh) || 'Shader compile error';
+    gl.deleteShader(sh);
+    throw new Error(info);
+  }
+  return sh;
+}
+
+/**
+ * Pure WebGL 1.0 Blender-style ribbed liquid-chrome & metallic oxblood
+ * renderer preserving the classic v5 radial cybersigilism silhouette.
+ * Zero Three.js bundle cost, Uint16Array safe, sits strictly behind the portrait.
+ */
 export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
   variant = 'hero',
   progress,
@@ -215,13 +538,108 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
-    const strands = buildSigilStrands(variant);
-    let width = 0;
-    let height = 0;
-    let dpr = 1;
+    const gl = canvas.getContext('webgl', {
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
+
+    // Graceful 2D fallback only if WebGL is completely unavailable
+    if (!gl) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const drawFallback = () => {
+        const parent = canvas.parentElement;
+        const rect = parent ? parent.getBoundingClientRect() : canvas.getBoundingClientRect();
+        const w = Math.max(1, Math.floor(rect.width));
+        const h = Math.max(1, Math.floor(rect.height));
+        canvas.width = w;
+        canvas.height = h;
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(201, 203, 209, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.08, h * 0.22);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.5, w * 0.92, h * 0.78);
+        ctx.moveTo(w * 0.92, h * 0.22);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.5, w * 0.08, h * 0.78);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(212, 42, 53, 0.65)';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.05, h * 0.52);
+        ctx.lineTo(w * 0.95, h * 0.48);
+        ctx.stroke();
+      };
+      drawFallback();
+      window.addEventListener('resize', drawFallback, { passive: true });
+      return () => window.removeEventListener('resize', drawFallback);
+    }
+
+    let vertShader: WebGLShader | null = null;
+    let fragShader: WebGLShader | null = null;
+    let prog: WebGLProgram | null = null;
+    let posBuf: WebGLBuffer | null = null;
+    let normBuf: WebGLBuffer | null = null;
+    let aoBuf: WebGLBuffer | null = null;
+    let matBuf: WebGLBuffer | null = null;
+    let idxBuf: WebGLBuffer | null = null;
+
+    try {
+      vertShader = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+      fragShader = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+      prog = gl.createProgram();
+      if (!prog) throw new Error('Unable to create WebGL program');
+      gl.attachShader(prog, vertShader);
+      gl.attachShader(prog, fragShader);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(prog) || 'Program link error');
+      }
+    } catch {
+      if (vertShader) gl.deleteShader(vertShader);
+      if (fragShader) gl.deleteShader(fragShader);
+      if (prog) gl.deleteProgram(prog);
+      return;
+    }
+
+    const geo = buildV5RibbedCybersigil(variant);
+    const indexCount = geo.indices.length;
+
+    posBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(geo.positions), gl.STATIC_DRAW);
+
+    normBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(geo.normals), gl.STATIC_DRAW);
+
+    aoBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, aoBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(geo.aos), gl.STATIC_DRAW);
+
+    matBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, matBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(geo.mats), gl.STATIC_DRAW);
+
+    idxBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(geo.indices), gl.STATIC_DRAW);
+
+    const locPos = gl.getAttribLocation(prog, 'aPos');
+    const locNorm = gl.getAttribLocation(prog, 'aNorm');
+    const locAO = gl.getAttribLocation(prog, 'aAO');
+    const locMat = gl.getAttribLocation(prog, 'aMat');
+    const locProj = gl.getUniformLocation(prog, 'uProj');
+    const locModel = gl.getUniformLocation(prog, 'uModel');
+    const locTime = gl.getUniformLocation(prog, 'uTime');
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.clearColor(0, 0, 0, 0);
+
+    let width = 1;
+    let height = 1;
     let visible = true;
     let docVisible = !document.hidden;
     let rafId: number | null = null;
@@ -230,108 +648,63 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
     const resize = () => {
       const parent = canvas.parentElement;
       const rect = parent ? parent.getBoundingClientRect() : canvas.getBoundingClientRect();
-      width = Math.max(1, Math.floor(rect.width));
-      height = Math.max(1, Math.floor(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      width = Math.max(1, Math.floor(rect.width * dpr));
+      height = Math.max(1, Math.floor(rect.height * dpr));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
     };
 
     const drawFrame = (elapsedSec: number) => {
-      ctx.clearRect(0, 0, width, height);
+      if (!prog) return;
+      gl.viewport(0, 0, width, height);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(prog);
 
       const scrollVal = progress ? progress.get() : 0;
       const mx = mouseX ? mouseX.get() : 0;
       const my = mouseY ? mouseY.get() : 0;
 
-      // Subtle 3D orbital drift + pointer pitch/yaw + scroll twist
-      const ry = Math.sin(elapsedSec * 0.28) * 0.28 + mx * 0.26 + scrollVal * 0.95;
-      const rx = Math.cos(elapsedSec * 0.22) * 0.16 - my * 0.2 + scrollVal * 0.38;
-      const rz = Math.sin(elapsedSec * 0.15) * 0.08 + scrollVal * 0.22;
+      const aspect = width / Math.max(1, height);
+      const proj = mat4Perspective((42 * Math.PI) / 180, aspect, 0.2, 24.0);
 
-      const cx = width * 0.5;
-      const cy = height * 0.5;
-      const fitScale =
-        variant === 'hero'
-          ? Math.max(0.58, Math.min(1.22, Math.min(width / 1080, height / 620) * 1.18))
-          : Math.max(0.52, Math.min(0.95, width / 560));
-      const focal = 680;
+      // Pull camera back on portrait mobile so all 4 v5 wings frame cleanly behind Andrew
+      const baseDist = variant === 'hero' ? 5.55 : 4.85;
+      const portraitPull = aspect < 1.25 ? (1.25 - aspect) * 4.35 : 0;
+      const tz = -(baseDist + portraitPull) + scrollVal * 0.65;
 
-      // Build projected ribbons and sort back-to-front by average Z
-      const projectedStrands = strands
-        .map((strand) => {
-          let zSum = 0;
-          const proj = strand.pts.map((p) => {
-            const pr = projectPoint(p, rx, ry, rz, cx, cy, fitScale, focal);
-            zSum += pr.z;
-            return pr;
-          });
-          return {
-            strand,
-            proj,
-            avgZ: zSum / proj.length,
-          };
-        })
-        .sort((a, b) => b.avgZ - a.avgZ);
+      const rx =
+        Math.cos(elapsedSec * 0.28) * 0.14 - my * 0.24 + scrollVal * 0.22 + 0.08;
+      const ry =
+        Math.sin(elapsedSec * 0.34) * 0.24 + mx * 0.34 + scrollVal * 0.58;
+      const rz = Math.sin(elapsedSec * 0.18) * 0.05 + scrollVal * 0.08;
 
-      for (const { strand, proj } of projectedStrands) {
-        const n = proj.length - 1;
-        const leftEdge: Array<{ x: number; y: number }> = [];
-        const rightEdge: Array<{ x: number; y: number }> = [];
-        let avgPersp = 0;
+      const model = mat4Model(rx, ry, rz, tz, variant === 'hero' ? 1.0 : 1.08);
 
-        for (let i = 0; i <= n; i++) {
-          const prev = proj[Math.max(0, i - 1)];
-          const curr = proj[i];
-          const next = proj[Math.min(n, i + 1)];
-          const dx = next.sx - prev.sx;
-          const dy = next.sy - prev.sy;
-          const len = Math.hypot(dx, dy) || 1;
-          const nx = -dy / len;
-          const ny = dx / len;
+      gl.uniformMatrix4fv(locProj, false, proj);
+      gl.uniformMatrix4fv(locModel, false, model);
+      gl.uniform1f(locTime, elapsedSec);
 
-          const t = i / n;
-          // Sharp needle taper: 0 at tips, calligraphic swell organically in middle
-          const taper = Math.pow(Math.sin(Math.PI * t), 1.55);
-          const halfW = strand.maxWidth * taper * curr.persp * fitScale;
-          avgPersp += curr.persp;
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.enableVertexAttribArray(locPos);
+      gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
 
-          leftEdge.push({ x: curr.sx + nx * halfW, y: curr.sy + ny * halfW });
-          rightEdge.push({ x: curr.sx - nx * halfW, y: curr.sy - ny * halfW });
-        }
+      gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+      gl.enableVertexAttribArray(locNorm);
+      gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
 
-        avgPersp /= proj.length;
-        const depthFactor = Math.max(0.28, Math.min(1, (avgPersp - 0.68) * 2.1));
-        const alpha = strand.baseAlpha * depthFactor;
+      gl.bindBuffer(gl.ARRAY_BUFFER, aoBuf);
+      gl.enableVertexAttribArray(locAO);
+      gl.vertexAttribPointer(locAO, 1, gl.FLOAT, false, 0, 0);
 
-        if (strand.color === 'oxblood') {
-          ctx.fillStyle = `rgba(212, 42, 53, ${alpha.toFixed(3)})`;
-          ctx.strokeStyle = `rgba(212, 42, 53, ${(alpha * 0.45).toFixed(3)})`;
-        } else if (strand.color === 'chrome') {
-          ctx.fillStyle = `rgba(212, 214, 220, ${alpha.toFixed(3)})`;
-          ctx.strokeStyle = `rgba(242, 240, 235, ${(alpha * 0.35).toFixed(3)})`;
-        } else {
-          ctx.fillStyle = `rgba(148, 150, 158, ${alpha.toFixed(3)})`;
-          ctx.strokeStyle = `rgba(184, 185, 190, ${(alpha * 0.3).toFixed(3)})`;
-        }
+      gl.bindBuffer(gl.ARRAY_BUFFER, matBuf);
+      gl.enableVertexAttribArray(locMat);
+      gl.vertexAttribPointer(locMat, 1, gl.FLOAT, false, 0, 0);
 
-        // Draw filled calligraphic tapered ribbon
-        ctx.beginPath();
-        ctx.moveTo(leftEdge[0].x, leftEdge[0].y);
-        for (let i = 1; i <= n; i++) {
-          ctx.lineTo(leftEdge[i].x, leftEdge[i].y);
-        }
-        for (let i = n; i >= 0; i--) {
-          ctx.lineTo(rightEdge[i].x, rightEdge[i].y);
-        }
-        ctx.closePath();
-        ctx.fill();
-
-        // Crisp hairline edge highlight for subtle metallic 3D feel
-        ctx.lineWidth = 0.6;
-        ctx.stroke();
-      }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+      gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
     };
 
     const tick = (now: number) => {
@@ -349,11 +722,11 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
     };
 
     resize();
-    drawFrame(0.9);
+    drawFrame(0.8);
 
     const onResize = () => {
       resize();
-      if (reduced) drawFrame(0.9);
+      if (reduced) drawFrame(0.8);
     };
     window.addEventListener('resize', onResize, { passive: true });
 
@@ -387,6 +760,14 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
       window.removeEventListener('resize', onResize);
       observer.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
+      if (posBuf) gl.deleteBuffer(posBuf);
+      if (normBuf) gl.deleteBuffer(normBuf);
+      if (aoBuf) gl.deleteBuffer(aoBuf);
+      if (matBuf) gl.deleteBuffer(matBuf);
+      if (idxBuf) gl.deleteBuffer(idxBuf);
+      if (vertShader) gl.deleteShader(vertShader);
+      if (fragShader) gl.deleteShader(fragShader);
+      if (prog) gl.deleteProgram(prog);
     };
   }, [variant, progress, mouseX, mouseY, reduced]);
 
