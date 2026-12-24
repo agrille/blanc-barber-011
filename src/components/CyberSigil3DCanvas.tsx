@@ -9,311 +9,477 @@ interface CyberSigil3DCanvasProps {
   className?: string;
 }
 
-const VERT_SRC = `
-  attribute vec2 aPos;
-  varying vec2 vUv;
-  void main() {
-    vUv = aPos * 0.5 + 0.5;
-    gl_Position = vec4(aPos, 0.0, 1.0);
+type V3 = [number, number, number];
+
+const v3 = {
+  sub: (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  add: (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  scale: (a: V3, s: number): V3 => [a[0] * s, a[1] * s, a[2] * s],
+  dot: (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a: V3, b: V3): V3 => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ],
+  norm: (a: V3): V3 => {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  },
+};
+
+function rotAxis(v: V3, k: V3, th: number): V3 {
+  const c = Math.cos(th);
+  const s = Math.sin(th);
+  const kdv = v3.dot(k, v);
+  const kxv = v3.cross(k, v);
+  return [
+    v[0] * c + kxv[0] * s + k[0] * kdv * (1 - c),
+    v[1] * c + kxv[1] * s + k[1] * kdv * (1 - c),
+    v[2] * c + kxv[2] * s + k[2] * kdv * (1 - c),
+  ];
+}
+
+function evalCubic(p0: V3, p1: V3, p2: V3, p3: V3, t: number): V3 {
+  const u = 1 - t;
+  const u2 = u * u;
+  const u3 = u2 * u;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return [
+    u3 * p0[0] + 3 * u2 * t * p1[0] + 3 * u * t2 * p2[0] + t3 * p3[0],
+    u3 * p0[1] + 3 * u2 * t * p1[1] + 3 * u * t2 * p2[1] + t3 * p3[1],
+    u3 * p0[2] + 3 * u2 * t * p1[2] + 3 * u * t2 * p2[2] + t3 * p3[2],
+  ];
+}
+
+// Deterministic fast PRNG for reproducible signal seeds & outer drift dots
+function createRng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+interface PointBuffers {
+  positions: number[];
+  mats: number[]; // 0.0 = gunmetal/ash lattice, 1.0 = Blackwall crimson
+  seeds: number[];
+  edges: number[]; // 1.0 on silhouette edges & central ridge, lower inside
+  count: number;
+}
+
+interface StrandPointSpec {
+  p: [V3, V3, V3, V3];
+  uCount: number;
+  vCount: number;
+  halfWidthMax: number;
+  archDepthMax: number;
+  twistFn: (u: number) => number;
+  mat: number;
+  taperPow?: number;
+  uPow?: number;
+}
+
+function appendPointStrand(buf: PointBuffers, spec: StrandPointSpec, rng: () => number) {
+  const { p, uCount, vCount, halfWidthMax, archDepthMax, twistFn, mat } = spec;
+  const taperPow = spec.taperPow ?? 0.9;
+  const uPow = spec.uPow ?? 0.72;
+  const eps = 0.0025;
+
+  const centers: V3[] = [];
+  const tangents: V3[] = [];
+
+  for (let i = 0; i < uCount; i++) {
+    const u = uCount > 1 ? i / (uCount - 1) : 0;
+    centers.push(evalCubic(p[0], p[1], p[2], p[3], u));
+    const pNext = evalCubic(p[0], p[1], p[2], p[3], Math.min(1, u + eps));
+    const pPrev = evalCubic(p[0], p[1], p[2], p[3], Math.max(0, u - eps));
+    tangents.push(v3.norm(v3.sub(pNext, pPrev)));
   }
-`;
 
-// Pure-math WebGL 1.0 SDF raymarched dark fluted relief monoliths + wet reflective floor
-// Inspired by volumetric darkroom architectural crimson lighting.
-const FRAG_SRC = `
-  precision highp float;
+  // Bishop parallel-transport framing so dot rows twist smoothly with zero gimbal flips
+  const frameN: V3[] = [];
+  const refUp: V3 = Math.abs(tangents[0][1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const n0 = v3.norm(v3.sub(refUp, v3.scale(tangents[0], v3.dot(refUp, tangents[0]))));
+  frameN.push(n0);
 
-  varying vec2 vUv;
-
-  uniform vec2 uRes;
-  uniform float uTime;
-  uniform vec2 uMouse;
-  uniform float uScroll;
-  uniform float uVariant; // 0.0 = hero, 1.0 = section
-
-  float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
+  for (let i = 1; i < uCount; i++) {
+    const prevN = frameN[i - 1];
+    const t = tangents[i];
+    frameN.push(v3.norm(v3.sub(prevN, v3.scale(t, v3.dot(prevN, t)))));
   }
 
-  float noise2(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    float a = hash21(i);
-    float b = hash21(i + vec2(1.0, 0.0));
-    float c = hash21(i + vec2(0.0, 1.0));
-    float d = hash21(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-  }
+  for (let i = 0; i < uCount; i++) {
+    const u = uCount > 1 ? i / (uCount - 1) : 0;
+    const c = centers[i];
+    const T = tangents[i];
+    const N = rotAxis(frameN[i], T, twistFn(u));
+    const B = v3.norm(v3.cross(T, N));
 
-  float fbm2(vec2 p) {
-    float v = 0.0;
-    float a = 0.5;
-    mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
-    for (int i = 0; i < 4; i++) {
-      v += a * noise2(p);
-      p = rot * p * 2.04 + vec2(1.7, 9.2);
-      a *= 0.5;
+    const env = Math.pow(Math.max(0, Math.sin(Math.pow(u, uPow) * Math.PI)), taperPow);
+    const halfW = halfWidthMax * env;
+    const archD = archDepthMax * env;
+
+    for (let j = 0; j < vCount; j++) {
+      const v = vCount > 1 ? (j / (vCount - 1)) * 2 - 1 : 0;
+      const offset = v3.add(
+        v3.scale(N, v * halfW),
+        v3.scale(B, Math.cos(v * Math.PI * 0.5) * archD)
+      );
+      const pt = v3.add(c, offset);
+
+      // Highlight outer silhouette edges & center spine ridge for razor holographic legibility
+      const edgeWeight = Math.max(Math.abs(v), 1 - Math.abs(v) * 2.2 > 0 ? 0.85 : 0.25);
+
+      buf.positions.push(pt[0], pt[1], pt[2]);
+      buf.mats.push(mat);
+      buf.seeds.push(rng());
+      buf.edges.push(edgeWeight * (0.45 + 0.55 * env));
+      buf.count++;
     }
-    return v;
   }
+}
 
-  float sdBox(vec3 p, vec3 b) {
-    vec3 q = abs(p) - b;
-    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
-  }
+/**
+ * Constructs the original v5 radial cybersigilism silhouette (4 sweeping wings,
+ * 4 barbed spurs, central oxblood cross-needles & S-tendril — zero 4-point Gemini stars)
+ * as a structured Cyberpunk 2077 Blackwall 3D dot-matrix cloud.
+ */
+function buildBlackwallV5Cloud(variant: 'hero' | 'section'): PointBuffers {
+  const rng = createRng(variant === 'hero' ? 2077011 : 2077050);
+  const buf: PointBuffers = { positions: [], mats: [], seeds: [], edges: [], count: 0 };
+  const s = variant === 'hero' ? 1.0 : 0.82;
 
-  float smin(float a, float b, float k) {
-    float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-    return mix(b, a, h) - k * h * (1.0 - h);
-  }
+  const wingU = variant === 'hero' ? 74 : 52;
+  const wingV = variant === 'hero' ? 11 : 8;
 
-  float smax(float a, float b, float k) {
-    return -smin(-a, -b, k);
-  }
+  // 4 Sweeping radial dark-gunmetal/ash lattice wings (mapped directly from v5 HeroSigilCrown)
+  const wings: Array<{ p: [V3, V3, V3, V3]; twistSign: number }> = [
+    // Upper-left
+    {
+      p: [
+        [0, 0, 0],
+        [-0.44 * s, 0.11 * s, 0.24 * s],
+        [-1.37 * s, 0.84 * s, 0.62 * s],
+        [-2.96 * s, 1.08 * s, 0.18 * s],
+      ],
+      twistSign: 1,
+    },
+    // Upper-right
+    {
+      p: [
+        [0, 0, 0],
+        [0.47 * s, 0.1 * s, -0.22 * s],
+        [1.44 * s, 0.79 * s, -0.58 * s],
+        [3.02 * s, 1.0 * s, -0.15 * s],
+      ],
+      twistSign: -1,
+    },
+    // Lower-left
+    {
+      p: [
+        [0, 0, 0],
+        [-0.45 * s, -0.12 * s, -0.2 * s],
+        [-1.46 * s, -0.86 * s, -0.54 * s],
+        [-2.92 * s, -1.08 * s, -0.12 * s],
+      ],
+      twistSign: -1,
+    },
+    // Lower-right
+    {
+      p: [
+        [0, 0, 0],
+        [0.44 * s, -0.09 * s, 0.22 * s],
+        [1.48 * s, -0.75 * s, 0.56 * s],
+        [2.94 * s, -0.96 * s, 0.16 * s],
+      ],
+      twistSign: 1,
+    },
+  ];
 
-  // Asymmetric row of sculpted 3D fluted dark monoliths with carved arch voids
-  float mapRelief(vec3 p) {
-    float scaleX = mix(1.0, 0.72, uVariant);
-    // Camera looks down +Z with +Y up, so +X is screen-LEFT and -X is screen-RIGHT.
-    // Put glowing carved bay on screen-LEFT (+X) behind white ANDREW in Hero.
-    float px = mix(p.x, -p.x, uVariant) / scaleX;
-
-    // Far left shadowed pillar group
-    float d = sdBox(vec3(px + 2.85, p.y - 0.02, p.z - 2.65), vec3(0.48, 1.15, 0.38));
-    // Left stepped monolith with recessed dark arch cavity
-    float leftSlab = sdBox(vec3(px + 1.85, p.y - 0.06, p.z - 2.52), vec3(0.62, 1.22, 0.36));
-    float leftVoid = sdBox(vec3(px + 1.72, p.y + 0.16, p.z - 2.22), vec3(0.28, 0.62, 0.24));
-    leftSlab = smax(leftSlab, -leftVoid, 0.08);
-    d = smin(d, leftSlab, 0.08);
-
-    // Inner-left tall fluted column cluster
-    float colA = sdBox(vec3(px + 0.88, p.y - 0.12, p.z - 2.38), vec3(0.32, 1.28, 0.32));
-    float colB = sdBox(vec3(px + 0.42, p.y - 0.14, p.z - 2.28), vec3(0.22, 1.32, 0.34));
-    d = smin(d, smin(colA, colB, 0.05), 0.06);
-
-    // Center deep slot & thin vertical spine divider
-    float centerBack = sdBox(vec3(px - 0.04, p.y - 0.08, p.z - 2.78), vec3(0.26, 1.28, 0.28));
-    d = smin(d, centerBack, 0.06);
-
-    // Inner-right tall carved column
-    float colC = sdBox(vec3(px - 0.44, p.y - 0.10, p.z - 2.30), vec3(0.28, 1.26, 0.34));
-    d = smin(d, colC, 0.05);
-
-    // Hero right-center glowing relief block with soft curved carved bay (focal glow)
-    float heroBlock = sdBox(vec3(px - 1.62, p.y - 0.05, p.z - 2.36), vec3(0.98, 1.18, 0.38));
-    float bayCut = sdBox(vec3(px - 1.56, p.y + 0.02, p.z - 1.98), vec3(0.68, 0.62, 0.22));
-    heroBlock = smax(heroBlock, -bayCut, 0.18);
-    d = smin(d, heroBlock, 0.09);
-
-    // Far right retreating edge pillars
-    float rightEdge = sdBox(vec3(px - 2.92, p.y + 0.18, p.z - 2.66), vec3(0.46, 0.96, 0.36));
-    d = smin(d, rightEdge, 0.08);
-
-    // Crisp vertical architectural column fluting (NO blobby horizontal wavy edges in geometry!)
-    float vertFlutes = sin(px * 11.5) * 0.012 + sin(px * 25.0 + 0.6) * 0.004;
-    float subtleStone = (fbm2(vec2(px * 2.2, p.y * 2.8)) - 0.5) * 0.018;
-
-    return d + vertFlutes * 0.55 + subtleStone;
-  }
-
-  vec3 calcNormal(vec3 p) {
-    vec2 e = vec2(0.008, -0.008);
-    return normalize(
-      e.xyy * mapRelief(p + e.xyy) +
-      e.yyx * mapRelief(p + e.yyx) +
-      e.yxy * mapRelief(p + e.yxy) +
-      e.xxx * mapRelief(p + e.xxx)
+  for (const w of wings) {
+    appendPointStrand(
+      buf,
+      {
+        p: w.p,
+        uCount: wingU,
+        vCount: wingV,
+        halfWidthMax: 0.31 * s,
+        archDepthMax: 0.16 * s,
+        twistFn: (u) => u * 1.15 * w.twistSign + Math.sin(u * Math.PI * 2) * 0.22,
+        mat: 0.0,
+        taperPow: 0.9,
+        uPow: 0.72,
+      },
+      rng
     );
   }
 
-  float calcAO(vec3 p, vec3 n) {
-    float occ = 0.0;
-    float sca = 1.0;
-    for (int i = 1; i <= 4; i++) {
-      float h = 0.08 * float(i);
-      float d = mapRelief(p + h * n);
-      occ += (h - d) * sca;
-      sca *= 0.62;
-    }
-    return clamp(1.0 - 2.9 * occ, 0.10, 1.0);
+  // 4 Sharp barbed spurs branching off the wing elbows (exact v5 layout)
+  const spurs: Array<{ p: [V3, V3, V3, V3]; twistSign: number }> = [
+    {
+      p: [
+        [-1.37 * s, 0.84 * s, 0.62 * s],
+        [-1.28 * s, 1.06 * s, 0.44 * s],
+        [-1.32 * s, 1.28 * s, 0.18 * s],
+        [-1.52 * s, 1.46 * s, -0.06 * s],
+      ],
+      twistSign: 1,
+    },
+    {
+      p: [
+        [1.44 * s, 0.79 * s, -0.58 * s],
+        [1.34 * s, 1.02 * s, -0.4 * s],
+        [1.42 * s, 1.25 * s, -0.15 * s],
+        [1.66 * s, 1.43 * s, 0.08 * s],
+      ],
+      twistSign: -1,
+    },
+    {
+      p: [
+        [-1.46 * s, -0.86 * s, -0.54 * s],
+        [-1.6 * s, -1.06 * s, -0.36 * s],
+        [-1.62 * s, -1.27 * s, -0.12 * s],
+        [-1.48 * s, -1.47 * s, 0.1 * s],
+      ],
+      twistSign: -1,
+    },
+    {
+      p: [
+        [1.48 * s, -0.75 * s, 0.56 * s],
+        [1.66 * s, -0.94 * s, 0.36 * s],
+        [1.68 * s, -1.19 * s, 0.14 * s],
+        [1.5 * s, -1.41 * s, -0.08 * s],
+      ],
+      twistSign: 1,
+    },
+  ];
+
+  for (const sp of spurs) {
+    appendPointStrand(
+      buf,
+      {
+        p: sp.p,
+        uCount: variant === 'hero' ? 26 : 20,
+        vCount: 5,
+        halfWidthMax: 0.14 * s,
+        archDepthMax: 0.08 * s,
+        twistFn: (u) => u * 0.9 * sp.twistSign,
+        mat: 0.0,
+        taperPow: 0.85,
+        uPow: 0.68,
+      },
+      rng
+    );
   }
 
-  vec3 shadeRelief(vec3 p, vec3 n, vec3 v, vec3 lKey, vec3 lFill) {
-    float ao = calcAO(p, n);
+  // Central horizontal Blackwall crimson needle stream (aMat = 1.0)
+  appendPointStrand(
+    buf,
+    {
+      p: [
+        [-3.04 * s, -0.06 * s, -0.18 * s],
+        [-1.2 * s, 0.02 * s, 0.28 * s],
+        [1.2 * s, 0.02 * s, -0.28 * s],
+        [3.04 * s, 0.16 * s, 0.18 * s],
+      ],
+      uCount: variant === 'hero' ? 86 : 62,
+      vCount: 5,
+      halfWidthMax: 0.13 * s,
+      archDepthMax: 0.07 * s,
+      twistFn: (u) => u * Math.PI * 1.15,
+      mat: 1.0,
+      taperPow: 0.88,
+      uPow: 0.85,
+    },
+    rng
+  );
 
-    // Fine brushed horizontal grain strictly in shading (crisp razor streaks like reference!)
-    float fineGrain = fbm2(vec2(p.x * 4.5, p.y * 42.0));
-    float microLine = noise2(vec2(p.x * 2.2, p.y * 125.0));
-    float streak = smoothstep(0.38, 0.88, fineGrain * 0.65 + microLine * 0.35);
-    float rough = mix(0.24, 0.78, fineGrain);
+  // Central vertical Blackwall crimson spine (aMat = 1.0)
+  appendPointStrand(
+    buf,
+    {
+      p: [
+        [-0.04 * s, 1.52 * s, -0.22 * s],
+        [0.02 * s, 0.52 * s, 0.24 * s],
+        [-0.02 * s, -0.52 * s, -0.24 * s],
+        [0.05 * s, -1.53 * s, 0.2 * s],
+      ],
+      uCount: variant === 'hero' ? 54 : 38,
+      vCount: 4,
+      halfWidthMax: 0.095 * s,
+      archDepthMax: 0.05 * s,
+      twistFn: (u) => -u * Math.PI * 0.9,
+      mat: 1.0,
+      taperPow: 0.85,
+      uPow: 0.85,
+    },
+    rng
+  );
 
-    // Tight dramatic glowing crimson light raking the hero relief slab
-    vec3 toKey = lKey - p;
-    float dKey = length(toKey);
-    vec3 ldKey = toKey / max(dKey, 0.001);
-    float attKey = exp(-dKey * dKey * 0.82) / (0.35 + 0.65 * dKey * dKey);
-    float ndlKey = max(dot(n, ldKey), 0.0);
+  // Inner S-tendril hugging behind the portrait (aMat = 1.0)
+  appendPointStrand(
+    buf,
+    {
+      p: [
+        [-1.02 * s, 0, -0.1 * s],
+        [-0.52 * s, 0.36 * s, 0.42 * s],
+        [0.52 * s, -0.36 * s, -0.42 * s],
+        [1.02 * s, 0.03 * s, 0.1 * s],
+      ],
+      uCount: variant === 'hero' ? 58 : 42,
+      vCount: 5,
+      halfWidthMax: 0.1 * s,
+      archDepthMax: 0.06 * s,
+      twistFn: (u) => u * Math.PI,
+      mat: 1.0,
+      taperPow: 0.8,
+      uPow: 0.82,
+    },
+    rng
+  );
 
-    vec3 hKey = normalize(ldKey + v);
-    float specKey = pow(max(dot(n, hKey), 0.0), mix(52.0, 14.0, rough));
-    float hotCore = exp(-dKey * dKey * 2.15);
-
-    // Quiet secondary deep oxblood rim grazing the opposite dark columns
-    vec3 toFill = lFill - p;
-    float dFill = length(toFill);
-    vec3 ldFill = toFill / max(dFill, 0.001);
-    float attFill = exp(-dFill * dFill * 0.95) / (0.55 + 0.8 * dFill * dFill);
-    float ndlFill = max(dot(n, ldFill), 0.0);
-    vec3 hFill = normalize(ldFill + v);
-    float specFill = pow(max(dot(n, hFill), 0.0), 22.0);
-
-    // Pitch-dark obsidian basalt albedo so unlit monoliths vanish into velvet darkness
-    vec3 baseAlbedo = mix(vec3(0.018, 0.018, 0.021), vec3(0.095, 0.075, 0.082), streak * 0.45);
-    vec3 crimson = vec3(0.95, 0.06, 0.095);
-    vec3 hotRed = vec3(1.0, 0.42, 0.16);
-    vec3 deepOx = vec3(0.58, 0.04, 0.065);
-
-    vec3 col = baseAlbedo * 0.18 * ao;
-    col += (baseAlbedo * 0.55 + crimson * 1.45) * ndlKey * attKey * ao;
-    col += mix(crimson, hotRed, 0.68) * specKey * attKey * (1.1 + streak * 0.85);
-    col += mix(crimson, hotRed, 0.58) * hotCore * (0.28 + 0.72 * streak) * (0.4 + 0.6 * ao);
-
-    col += (baseAlbedo * 0.25 + deepOx * 0.42) * ndlFill * attFill * ao;
-    col += deepOx * specFill * attFill * 0.25;
-
-    // Subtle dark-slate silhouette grazing rim
-    float rim = pow(1.0 - max(dot(n, v), 0.0), 3.6);
-    col += vec3(0.18, 0.11, 0.13) * rim * 0.22 * ao;
-
-    // Dramatic pitch-black fade into top & side void (like darkroom gallery photo)
-    float topFade = smoothstep(0.96, 0.18, p.y);
-    float edgeFade = smoothstep(3.35, 1.05, abs(p.x));
-    return col * topFade * edgeFade;
+  // Sparse Blackwall signal-drift micro-dots floating softly off outer wing contours
+  const driftCount = variant === 'hero' ? 160 : 90;
+  for (let i = 0; i < driftCount; i++) {
+    const w = wings[i % 4];
+    const u = 0.28 + rng() * 0.72;
+    const base = evalCubic(w.p[0], w.p[1], w.p[2], w.p[3], u);
+    buf.positions.push(
+      base[0] + (rng() - 0.5) * 0.85 * s,
+      base[1] + (rng() - 0.5) * 0.62 * s,
+      base[2] + (rng() - 0.5) * 0.65 * s
+    );
+    buf.mats.push(rng() < 0.36 ? 1.0 : 0.0);
+    buf.seeds.push(rng());
+    buf.edges.push(0.22 + rng() * 0.35);
+    buf.count++;
   }
 
-  vec3 volumetricGlow(vec3 ro, vec3 rd, float maxDist, vec3 lKey, vec3 lFill) {
-    float tK = clamp(dot(lKey - ro, rd), 0.0, maxDist);
-    vec3 cK = ro + rd * tK;
-    float dK2 = dot(cK - lKey, cK - lKey);
-    float gK = exp(-dK2 * 1.95) * 0.34;
+  return buf;
+}
 
-    float tF = clamp(dot(lFill - ro, rd), 0.0, maxDist);
-    vec3 cF = ro + rd * tF;
-    float dF2 = dot(cF - lFill, cF - lFill);
-    float gF = exp(-dF2 * 2.4) * 0.14;
+function mat4Perspective(fovRad: number, aspect: number, near: number, far: number) {
+  const f = 1.0 / Math.tan(fovRad / 2);
+  const nf = 1 / (near - far);
+  return new Float32Array([
+    f / aspect, 0, 0, 0,
+    0, f, 0, 0,
+    0, 0, (far + near) * nf, -1,
+    0, 0, 2 * far * near * nf, 0,
+  ]);
+}
 
-    return vec3(0.95, 0.08, 0.11) * gK + vec3(0.58, 0.04, 0.07) * gF;
-  }
+function mat4Model(rx: number, ry: number, rz: number, tz: number, scale: number) {
+  const cx = Math.cos(rx);
+  const sx = Math.sin(rx);
+  const cy = Math.cos(ry);
+  const sy = Math.sin(ry);
+  const cz = Math.cos(rz);
+  const sz = Math.sin(rz);
+
+  const m00 = (cy * cz + sy * sx * sz) * scale;
+  const m01 = (-cy * sz + sy * sx * cz) * scale;
+  const m02 = sy * cx * scale;
+  const m10 = cx * sz * scale;
+  const m11 = cx * cz * scale;
+  const m12 = -sx * scale;
+  const m20 = (-sy * cz + cy * sx * sz) * scale;
+  const m21 = (sy * sz + cy * sx * cz) * scale;
+  const m22 = cy * cx * scale;
+
+  return new Float32Array([
+    m00, m10, m20, 0,
+    m01, m11, m21, 0,
+    m02, m12, m22, 0,
+    0, 0, tz, 1,
+  ]);
+}
+
+const VERT_SRC = `
+  attribute vec3 aPos;
+  attribute float aMat;
+  attribute float aSeed;
+  attribute float aEdge;
+
+  uniform mat4 uProj;
+  uniform mat4 uModel;
+  uniform float uTime;
+  uniform float uDpr;
+
+  varying float vMat;
+  varying float vDepth;
+  varying float vPulse;
+  varying float vGlitch;
+  varying float vEdge;
+  varying float vSeed;
 
   void main() {
-    vec2 uv = (gl_FragCoord.xy - 0.5 * uRes.xy) / max(uRes.y, 1.0);
-    float aspect = uRes.x / max(uRes.y, 1.0);
+    vec3 pos = aPos;
 
-    // Camera pulled slightly back & raised slightly so wet reflective floor shows richly below!
-    float camZ = mix(-0.48, -1.25, clamp(1.0 - aspect, 0.0, 1.0)) + uScroll * 0.48;
-    vec3 ro = vec3(uMouse.x * 0.24, -0.08 - uMouse.y * 0.07 + uScroll * 0.06, camZ);
-    vec3 ta = vec3(uMouse.x * 0.08, -0.22, 2.35);
+    // Restrained Cyberpunk Blackwall horizontal micro-glitch on ~2.5% of dots intermittently
+    float slot = floor(uTime * 3.8 + aSeed * 19.0);
+    float burst = step(0.974, fract(sin(slot * 91.7 + aSeed * 437.3) * 43758.5453));
+    float jitterDir = fract(sin(slot * 12.9898 + aSeed * 78.233) * 43758.5453) * 2.0 - 1.0;
+    pos.x += burst * jitterDir * 0.09;
 
-    vec3 ww = normalize(ta - ro);
-    vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
-    vec3 vv = cross(uu, ww);
+    vec4 wp = uModel * vec4(pos, 1.0);
+    gl_Position = uProj * wp;
 
-    float fov = mix(1.02, 1.22, uVariant);
-    vec3 rd = normalize(uv.x * uu + uv.y * vv + fov * ww);
+    // Slow sweeping crimson Blackwall scan wave gliding across the 3D wings
+    float wave = pow(max(0.0, sin(aPos.x * 1.45 - uTime * 1.15 + aPos.y * 0.6)), 6.0);
 
-    // Primary incandescent red light positioned behind LEFT-center white ANDREW (maximum contrast
-    // for BOTH white ANDREW and crimson Blanc!) and subtle dark oxblood fill on the right.
-    float tShift = sin(uTime * 0.34) * 0.18;
-    float keyDir = mix(1.0, -1.0, uVariant);
-    vec3 lKey = vec3(1.32 * keyDir + tShift + uMouse.x * 0.48, -0.06 - uMouse.y * 0.18, 1.44);
-    vec3 lFill = vec3(-1.22 * keyDir - tShift * 0.5 + uMouse.x * 0.24, 0.04, 1.78);
+    vMat = aMat;
+    vDepth = clamp(smoothstep(9.2, 3.6, -wp.z), 0.2, 1.0);
+    vPulse = wave;
+    vGlitch = burst;
+    vEdge = aEdge;
+    vSeed = aSeed;
 
-    vec3 bg = vec3(0.027, 0.027, 0.031); // Exact Hero #070708
-    vec3 col = bg;
+    float sizePx = (3.2 + aEdge * 1.95 + burst * 1.45) * uDpr * (5.6 / max(1.6, -wp.z));
+    gl_PointSize = clamp(sizePx, 2.2, 8.2);
+  }
+`;
 
-    // 1. Analytical dark wet reflective studio floor plane (raised slightly for rich lower band)
-    float floorY = -0.78;
-    float tFloor = (floorY - ro.y) / min(rd.y, -0.0001);
-    bool canHitFloor = rd.y < -0.001 && tFloor > 0.0 && tFloor < 10.0;
+const FRAG_SRC = `
+  precision highp float;
 
-    // 2. Primary SDF raymarch (40 steps max for crisp real 3D geometry & 60fps speed)
-    float t = 0.2;
-    bool hitRelief = false;
-    float maxT = canHitFloor ? tFloor : 5.4;
+  uniform float uTime;
 
-    for (int i = 0; i < 40; i++) {
-      vec3 p = ro + rd * t;
-      float d = mapRelief(p);
-      if (d < 0.006) {
-        hitRelief = true;
-        break;
-      }
-      t += max(d * 0.85, 0.025);
-      if (t > maxT) break;
-    }
+  varying float vMat;
+  varying float vDepth;
+  varying float vPulse;
+  varying float vGlitch;
+  varying float vEdge;
+  varying float vSeed;
 
-    if (hitRelief) {
-      vec3 p = ro + rd * t;
-      vec3 n = calcNormal(p);
-      col = shadeRelief(p, n, -rd, lKey, lFill);
-      col += volumetricGlow(ro, rd, t, lKey, lFill) * 0.72;
-    } else if (canHitFloor) {
-      vec3 fp = ro + rd * tFloor;
-      // Wet textured studio floor micro-roughness perturbation
-      float fn1 = fbm2(fp.xz * vec2(4.2, 6.8));
-      float fn2 = noise2(fp.xz * vec2(26.0, 42.0));
-      vec3 wetN = normalize(vec3((fn1 - 0.5) * 0.18 + (fn2 - 0.5) * 0.06, 1.0, (fn1 - 0.5) * 0.14 + (fn2 - 0.5) * 0.05));
+  void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    float r = length(c);
+    if (r > 0.5) discard;
 
-      // Real 1-bounce reflection ray off the wet floor into the sculpted relief
-      vec3 refRd = reflect(rd, wetN);
-      float rt = 0.06;
-      bool refHit = false;
-      for (int j = 0; j < 16; j++) {
-        vec3 rp = fp + refRd * rt;
-        float rdDist = mapRelief(rp);
-        if (rdDist < 0.015) {
-          refHit = true;
-          break;
-        }
-        rt += max(rdDist * 0.95, 0.045);
-        if (rt > 4.2) break;
-      }
+    // Crisp digital Blackwall glowing dot kernel (bright core + soft holographic halo)
+    float core = smoothstep(0.46, 0.06, r);
+    float halo = smoothstep(0.5, 0.0, r) * 0.42;
+    float shape = clamp(core + halo, 0.0, 1.0);
+    float shimmer = 0.84 + 0.16 * sin(uTime * 2.6 + vSeed * 62.83);
 
-      vec3 refCol = bg;
-      if (refHit) {
-        vec3 rp = fp + refRd * rt;
-        vec3 rn = calcNormal(rp);
-        refCol = shadeRelief(rp, rn, -refRd, lKey, lFill) * 0.85;
-      }
-      refCol += volumetricGlow(fp, refRd, refHit ? rt : 3.2, lKey, lFill) * 0.9;
+    vec3 ashCol = vec3(0.64, 0.67, 0.74);
+    vec3 crimsonCol = vec3(1.0, 0.13, 0.17);
+    vec3 hotCore = vec3(1.0, 0.46, 0.24);
 
-      // Grazing Fresnel + specular puddle sheen on asphalt/obsidian floor
-      float fresnel = pow(1.0 - max(dot(-rd, wetN), 0.0), 3.6);
-      float puddle = smoothstep(0.28, 0.78, fn1);
-      float floorSpec = pow(max(dot(reflect(normalize(fp - lKey), wetN), -rd), 0.0), 16.0);
-      vec3 wetSparkle = vec3(0.95, 0.14, 0.16) * floorSpec * (0.28 + 0.55 * puddle);
+    float redMix = clamp(vMat + vPulse * 0.72 + vGlitch * 0.9, 0.0, 1.0);
+    vec3 col = mix(ashCol, crimsonCol, redMix);
+    col = mix(col, hotCore, (vMat * 0.42 + vPulse * 0.45 + vGlitch * 0.55) * smoothstep(0.28, 0.0, r));
 
-      float floorFade = smoothstep(6.2, 1.2, tFloor);
-      col = mix(bg, refCol * (0.34 + 0.66 * fresnel) * (0.55 + 0.65 * puddle) + wetSparkle, floorFade);
-      col += volumetricGlow(ro, rd, tFloor, lKey, lFill) * 0.52;
-    } else {
-      col += volumetricGlow(ro, rd, 4.6, lKey, lFill) * 0.65;
-    }
+    // Luminous additive alpha so overlapping 3D wing edges glow like Cyberpunk Blackwall
+    float baseAlpha = mix(0.68, 0.96, max(vMat, vEdge * 0.75));
+    float alpha = shape * baseAlpha * vDepth * shimmer + vGlitch * core * 0.3;
 
-    // Soft top & edge vignette merging seamlessly into #070708
-    float vigX = smoothstep(1.08, 0.12, abs(vUv.x - 0.5) * 1.95);
-    float vigY = smoothstep(1.05, 0.08, (vUv.y - 0.5) * 2.0);
-    col = mix(bg, col, clamp(vigX * vigY, 0.0, 1.0));
-
-    // Subtle filmic tone map + dithering grain (prevents dark red banding)
-    col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
-    float grain = (hash21(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * 0.022;
-    col = clamp(col + grain, 0.0, 1.0);
-
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
   }
 `;
 
@@ -331,9 +497,9 @@ function compileShader(gl: WebGLRenderingContext, type: number, src: string) {
 }
 
 /**
- * Pure WebGL 1.0 raymarched 3D dark fluted architectural relief stage with
- * volumetric crimson lighting and real 1-bounce wet studio floor reflections.
- * Zero Three.js bundle cost, auto-pauses offscreen, static under reduced motion.
+ * Cyberpunk 2077 Blackwall-inspired 3D dot-matrix renderer (`gl.POINTS`)
+ * reconstructing the original v5 radial cybersigilism silhouette in pure WebGL 1.0.
+ * Zero Three.js dependency, additive glowing rim volume, auto-pauses offscreen.
  */
 export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
   variant = 'hero',
@@ -350,15 +516,16 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
     if (!canvas) return;
 
     const gl = canvas.getContext('webgl', {
-      alpha: false,
-      antialias: false,
+      alpha: true,
+      antialias: true,
       powerPreference: 'high-performance',
     });
 
+    // Lightweight 2D dot fallback if WebGL is unavailable
     if (!gl) {
-      // Minimal dark atmospheric crimson fallback if WebGL is unavailable
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
+      const cloud = buildBlackwallV5Cloud(variant);
       const drawFallback = () => {
         const parent = canvas.parentElement;
         const rect = parent ? parent.getBoundingClientRect() : canvas.getBoundingClientRect();
@@ -366,13 +533,15 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
         const h = Math.max(1, Math.floor(rect.height));
         canvas.width = w;
         canvas.height = h;
-        ctx.fillStyle = '#070708';
-        ctx.fillRect(0, 0, w, h);
-        const grad = ctx.createRadialGradient(w * 0.68, h * 0.48, 12, w * 0.68, h * 0.48, w * 0.36);
-        grad.addColorStop(0, 'rgba(212, 42, 53, 0.58)');
-        grad.addColorStop(1, 'rgba(7, 7, 8, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
+        ctx.clearRect(0, 0, w, h);
+        const scale = Math.min(w / 7.2, h / 3.8);
+        for (let i = 0; i < cloud.count; i++) {
+          const px = w * 0.5 + cloud.positions[i * 3] * scale;
+          const py = h * 0.5 - cloud.positions[i * 3 + 1] * scale;
+          ctx.fillStyle =
+            cloud.mats[i] > 0.5 ? 'rgba(212, 42, 53, 0.72)' : 'rgba(148, 152, 164, 0.45)';
+          ctx.fillRect(px, py, 2, 2);
+        }
       };
       drawFallback();
       window.addEventListener('resize', drawFallback, { passive: true });
@@ -382,7 +551,10 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
     let vertShader: WebGLShader | null = null;
     let fragShader: WebGLShader | null = null;
     let prog: WebGLProgram | null = null;
-    let quadBuf: WebGLBuffer | null = null;
+    let posBuf: WebGLBuffer | null = null;
+    let matBuf: WebGLBuffer | null = null;
+    let seedBuf: WebGLBuffer | null = null;
+    let edgeBuf: WebGLBuffer | null = null;
 
     try {
       vertShader = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
@@ -403,23 +575,41 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
       return;
     }
 
-    quadBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-      gl.STATIC_DRAW
-    );
+    const cloud = buildBlackwallV5Cloud(variant);
+
+    posBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cloud.positions), gl.STATIC_DRAW);
+
+    matBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, matBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cloud.mats), gl.STATIC_DRAW);
+
+    seedBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, seedBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cloud.seeds), gl.STATIC_DRAW);
+
+    edgeBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, edgeBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cloud.edges), gl.STATIC_DRAW);
 
     const locPos = gl.getAttribLocation(prog, 'aPos');
-    const locRes = gl.getUniformLocation(prog, 'uRes');
+    const locMat = gl.getAttribLocation(prog, 'aMat');
+    const locSeed = gl.getAttribLocation(prog, 'aSeed');
+    const locEdge = gl.getAttribLocation(prog, 'aEdge');
+    const locProj = gl.getUniformLocation(prog, 'uProj');
+    const locModel = gl.getUniformLocation(prog, 'uModel');
     const locTime = gl.getUniformLocation(prog, 'uTime');
-    const locMouse = gl.getUniformLocation(prog, 'uMouse');
-    const locScroll = gl.getUniformLocation(prog, 'uScroll');
-    const locVariant = gl.getUniformLocation(prog, 'uVariant');
+    const locDpr = gl.getUniformLocation(prog, 'uDpr');
+
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.clearColor(0, 0, 0, 0);
 
     let width = 1;
     let height = 1;
+    let dpr = 1;
     let visible = true;
     let docVisible = !document.hidden;
     let rafId: number | null = null;
@@ -428,12 +618,9 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
     const resize = () => {
       const parent = canvas.parentElement;
       const rect = parent ? parent.getBoundingClientRect() : canvas.getBoundingClientRect();
-      // Cap resolution at 1x (and soft-cap on ultra-wide) for locked 60fps raymarching
-      const rawW = Math.max(1, rect.width);
-      const rawH = Math.max(1, rect.height);
-      const scale = Math.min(1.0, 1280 / rawW);
-      width = Math.max(1, Math.floor(rawW * scale));
-      height = Math.max(1, Math.floor(rawH * scale));
+      dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      width = Math.max(1, Math.floor(rect.width * dpr));
+      height = Math.max(1, Math.floor(rect.height * dpr));
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
@@ -443,22 +630,49 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
     const drawFrame = (elapsedSec: number) => {
       if (!prog) return;
       gl.viewport(0, 0, width, height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(prog);
 
       const scrollVal = progress ? progress.get() : 0;
       const mx = mouseX ? mouseX.get() : 0;
       const my = mouseY ? mouseY.get() : 0;
 
-      gl.uniform2f(locRes, width, height);
-      gl.uniform1f(locTime, elapsedSec);
-      gl.uniform2f(locMouse, mx, my);
-      gl.uniform1f(locScroll, scrollVal);
-      gl.uniform1f(locVariant, variant === 'hero' ? 0.0 : 1.0);
+      const aspect = width / Math.max(1, height);
+      const proj = mat4Perspective((42 * Math.PI) / 180, aspect, 0.2, 24.0);
 
-      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+      // Pull camera back on portrait mobile so all 4 dotted wings wrap behind Andrew
+      const baseDist = variant === 'hero' ? 5.55 : 4.85;
+      const portraitPull = aspect < 1.25 ? (1.25 - aspect) * 3.0 : 0;
+      const tz = -(baseDist + portraitPull) + scrollVal * 0.6;
+
+      const rx = Math.cos(elapsedSec * 0.26) * 0.14 - my * 0.24 + scrollVal * 0.22 + 0.06;
+      const ry = Math.sin(elapsedSec * 0.32) * 0.22 + mx * 0.32 + scrollVal * 0.55;
+      const rz = Math.sin(elapsedSec * 0.18) * 0.04 + scrollVal * 0.07;
+
+      const model = mat4Model(rx, ry, rz, tz, variant === 'hero' ? 1.0 : 1.06);
+
+      gl.uniformMatrix4fv(locProj, false, proj);
+      gl.uniformMatrix4fv(locModel, false, model);
+      gl.uniform1f(locTime, elapsedSec);
+      gl.uniform1f(locDpr, dpr);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
       gl.enableVertexAttribArray(locPos);
-      gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, matBuf);
+      gl.enableVertexAttribArray(locMat);
+      gl.vertexAttribPointer(locMat, 1, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, seedBuf);
+      gl.enableVertexAttribArray(locSeed);
+      gl.vertexAttribPointer(locSeed, 1, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, edgeBuf);
+      gl.enableVertexAttribArray(locEdge);
+      gl.vertexAttribPointer(locEdge, 1, gl.FLOAT, false, 0, 0);
+
+      gl.drawArrays(gl.POINTS, 0, cloud.count);
     };
 
     const tick = (now: number) => {
@@ -476,11 +690,11 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
     };
 
     resize();
-    drawFrame(0.6);
+    drawFrame(1.1);
 
     const onResize = () => {
       resize();
-      if (reduced) drawFrame(0.6);
+      if (reduced) drawFrame(1.1);
     };
     window.addEventListener('resize', onResize, { passive: true });
 
@@ -514,7 +728,10 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
       window.removeEventListener('resize', onResize);
       observer.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
-      if (quadBuf) gl.deleteBuffer(quadBuf);
+      if (posBuf) gl.deleteBuffer(posBuf);
+      if (matBuf) gl.deleteBuffer(matBuf);
+      if (seedBuf) gl.deleteBuffer(seedBuf);
+      if (edgeBuf) gl.deleteBuffer(edgeBuf);
       if (vertShader) gl.deleteShader(vertShader);
       if (fragShader) gl.deleteShader(fragShader);
       if (prog) gl.deleteProgram(prog);
