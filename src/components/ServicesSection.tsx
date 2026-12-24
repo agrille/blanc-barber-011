@@ -37,11 +37,11 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
     0,
     filteredServices.findIndex((s) => s.id === hoveredId)
   );
-  const previewService = filteredServices[activeIdx] || filteredServices[0] || BARBER_CONFIG.services[0];
+  const previewService =
+    filteredServices[activeIdx] || filteredServices[0] || BARBER_CONFIG.services[0];
   const previewImage = SERVICE_IMAGE_MAP[previewService.id] || '/images/look-fade.jpg';
   const tabs: Array<'all' | ServiceCategory> = ['all', 'fade', 'mullet', 'crop', 'vip'];
 
-  // Subtle vertical drift tracking active row index
   const previewOffsetY = reduced ? 0 : Math.min(48, Math.max(-20, (activeIdx - 1) * 14));
 
   return (
@@ -77,7 +77,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
                     if (nextFirst) setHoveredId(nextFirst.id);
                   }}
                   className={`relative pb-2.5 text-[0.92rem] font-medium transition-colors ${
-                    active ? 'text-[#F2F0EB]' : 'text-[#8D8E94] hover:text-[#F2F0EB]'
+                    active ? 'text-[#F2F0EB]' : 'text-[#9A9BA2] hover:text-[#F2F0EB]'
                   }`}
                 >
                   {t.filters[tab]}
@@ -99,7 +99,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-12">
-          {/* Lean hairline rows — descriptions stay quiet until hovered/active */}
+          {/* Ultra-clean hairline rows — descriptions expand smoothly only on the active row */}
           <div className="m-rows divide-y divide-[#F2F0EB]/14 border-y border-[#F2F0EB]/14 lg:col-span-7">
             {filteredServices.map((svc) => {
               const isActive = previewService.id === svc.id;
@@ -108,9 +108,23 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
                   key={svc.id}
                   onMouseEnter={() => setHoveredId(svc.id)}
                   onFocus={() => setHoveredId(svc.id)}
-                  className="m-row flex flex-col gap-3 py-6 sm:flex-row sm:items-center sm:justify-between sm:py-7"
+                  className="m-row relative flex flex-col gap-3 py-6 sm:flex-row sm:items-center sm:justify-between sm:py-7"
                 >
-                  <div className="min-w-0 pr-4">
+                  {/* Oxblood needle marker on active row */}
+                  {isActive && (
+                    <motion.span
+                      layoutId="service-active-marker"
+                      transition={
+                        reduced
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 420, damping: 36 }
+                      }
+                      aria-hidden="true"
+                      className="absolute left-0 top-5 bottom-5 hidden w-[2px] bg-[#D42A35] lg:block"
+                    />
+                  )}
+
+                  <div className={`min-w-0 pr-4 transition-all duration-300 ${isActive ? 'lg:pl-5' : 'lg:pl-1'}`}>
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <h3 className="font-display text-[1.1rem] font-medium tracking-[-0.02em] text-[#F2F0EB]">
                         {svc.name[lang]}
@@ -119,13 +133,22 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
                         {svc.durationMin} {t.minLabel}
                       </span>
                     </div>
-                    <p
-                      className={`mt-1.5 max-w-[46ch] text-[0.88rem] leading-[1.45] transition-colors ${
-                        isActive ? 'text-[#D7D8DC]' : 'text-[#9A9BA2]'
-                      }`}
-                    >
-                      {svc.description[lang]}
-                    </p>
+
+                    {/* Expanded only when active on desktop */}
+                    <AnimatePresence initial={false}>
+                      {isActive && (
+                        <motion.p
+                          key="desc"
+                          initial={reduced ? false : { opacity: 0, height: 0, marginTop: 0 }}
+                          animate={{ opacity: 1, height: 'auto', marginTop: 6 }}
+                          exit={reduced ? undefined : { opacity: 0, height: 0, marginTop: 0 }}
+                          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                          className="overflow-hidden max-w-[46ch] text-[0.88rem] leading-[1.45] text-[#C8C9CE]"
+                        >
+                          {svc.description[lang]}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
                   </div>
 
                   <div className="flex shrink-0 items-center justify-between gap-6 sm:justify-end">
@@ -145,7 +168,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
             })}
           </div>
 
-          {/* Sticky spring-tracked preview column */}
+          {/* Sticky spring-tracked preview with razor clipPath reveal */}
           <div className="hidden lg:block lg:col-span-4 lg:col-start-9">
             <motion.div
               animate={{ y: previewOffsetY }}
@@ -159,10 +182,14 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ lang, onSelect
                       key={previewService.id}
                       src={previewImage}
                       alt={previewService.name[lang]}
-                      initial={reduced ? false : { opacity: 0, scale: 1.06 }}
-                      animate={{ opacity: 1, scale: 1 }}
+                      initial={
+                        reduced
+                          ? false
+                          : { clipPath: 'inset(100% 0% 0% 0%)', scale: 1.08, opacity: 0.6 }
+                      }
+                      animate={{ clipPath: 'inset(0% 0% 0% 0%)', scale: 1, opacity: 1 }}
                       exit={reduced ? undefined : { opacity: 0 }}
-                      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
                       className={`h-full w-full object-cover ${
                         previewService.id === 'vip-backstage' ? 'object-center' : 'object-top'
                       }`}

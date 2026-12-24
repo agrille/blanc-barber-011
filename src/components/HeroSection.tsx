@@ -27,16 +27,20 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onOpenBooking })
     offset: ['start start', 'end start'],
   });
 
-  // Pointer-reactive subtle counter-drift so the hero feels alive immediately
+  // Pointer-reactive subtle counter-drift + slow ambient oxblood halo
   const rawMouseX = useMotionValue(0);
   const rawMouseY = useMotionValue(0);
   const smoothX = useSpring(rawMouseX, { stiffness: 120, damping: 24 });
   const smoothY = useSpring(rawMouseY, { stiffness: 120, damping: 24 });
+  const haloX = useSpring(rawMouseX, { stiffness: 55, damping: 24 });
+  const haloY = useSpring(rawMouseY, { stiffness: 55, damping: 24 });
 
   const portraitMouseX = useTransform(smoothX, [-1, 1], [-10, 10]);
   const portraitMouseY = useTransform(smoothY, [-1, 1], [-8, 8]);
   const sigilMouseX = useTransform(smoothX, [-1, 1], [18, -18]);
   const sigilMouseY = useTransform(smoothY, [-1, 1], [14, -14]);
+  const haloTranslateX = useTransform(haloX, [-1, 1], [-140, 140]);
+  const haloTranslateY = useTransform(haloY, [-1, 1], [-90, 90]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     if (reduced) return;
@@ -52,14 +56,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onOpenBooking })
     rawMouseY.set(0);
   };
 
-  // Diagonal imperfect-perfect split headline resolving outward on scroll
+  // Diagonal split headline resolving outward on scroll
   const leftX = useTransform(scrollYProgress, [0, 0.85], ['0vw', '-24vw']);
   const leftY = useTransform(scrollYProgress, [0, 0.85], ['-2.5vh', '-8vh']);
   const rightX = useTransform(scrollYProgress, [0, 0.85], ['0vw', '24vw']);
   const rightY = useTransform(scrollYProgress, [0, 0.85], ['3.5vh', '9vh']);
   const titleOpacity = useTransform(scrollYProgress, [0, 0.65, 0.92], [1, 0.85, 0.12]);
 
-  // Portrait starts subtly imperfect (-1.8deg) and straightens into perfect alignment while scaling up
+  // Portrait starts subtly tilted (-1.8deg) and straightens as it scales up
   const portraitScale = useTransform(scrollYProgress, [0, 0.85], [1, 1.4]);
   const portraitRotate = useTransform(scrollYProgress, [0, 0.65], [-1.8, 0]);
   const bottomOpacity = useTransform(scrollYProgress, [0, 0.36], [1, 0]);
@@ -82,6 +86,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onOpenBooking })
             : 'min-h-[92svh] lg:sticky lg:top-0 lg:h-screen lg:min-h-[680px] lg:pt-[86px] lg:pb-9'
         }`}
       >
+        {/* Subtle pointer-following atmospheric oxblood halo */}
+        {!reduced && (
+          <motion.div
+            aria-hidden="true"
+            style={{ x: haloTranslateX, y: haloTranslateY }}
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#A61720]/16 blur-[120px]"
+          />
+        )}
+
         {/* Intricate scroll- & pointer-reactive cybersigilism filigree */}
         <HeroSigilCrown
           progress={scrollYProgress}
@@ -200,7 +213,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onOpenBooking })
           style={reduced ? undefined : { opacity: bottomOpacity, y: bottomY }}
           className="relative z-10 hidden items-center justify-between gap-8 border-t border-[#F2F0EB]/14 pt-5 lg:flex"
         >
-          <p className="text-[0.975rem] text-[#C8C9CE]">{t.subtitle}</p>
+          <div className="flex items-center gap-4">
+            {!reduced && (
+              <motion.span
+                aria-hidden="true"
+                className="inline-block h-6 w-px bg-[#D42A35]"
+                animate={{ scaleY: [0.45, 1, 0.45], y: [0, 5, 0] }}
+                transition={{ duration: 1.9, repeat: Infinity, ease: 'easeInOut' }}
+              />
+            )}
+            <p className="text-[0.975rem] text-[#C8C9CE]">{t.subtitle}</p>
+          </div>
 
           <div className="flex items-center gap-6 shrink-0">
             <a

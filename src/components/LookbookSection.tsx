@@ -36,6 +36,7 @@ export const LookbookSection: React.FC<LookbookSectionProps> = ({ lang, onSelect
   });
 
   const x = useTransform(scrollYProgress, [0, 1], ['0%', '-44%']);
+  const imgParallaxX = useTransform(scrollYProgress, [0, 1], ['-4%', '4%']);
   const progressScaleX = useTransform(scrollYProgress, [0, 1], [0.12, 1]);
 
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
@@ -80,12 +81,13 @@ export const LookbookSection: React.FC<LookbookSectionProps> = ({ lang, onSelect
                       } ${STAGGER_CLASSES[idx % STAGGER_CLASSES.length]}`}
                     >
                       <div className="overflow-hidden bg-[#141416]">
-                        <img
+                        <motion.img
                           src={item.image}
                           alt={item.title[lang]}
                           width={864}
                           height={1152}
-                          className={`aspect-[4/5] max-h-[48vh] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05] ${
+                          style={{ x: imgParallaxX, scale: 1.08 }}
+                          className={`aspect-[4/5] max-h-[48vh] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.12] ${
                             item.aspect === 'wide' ? 'object-center' : 'object-top'
                           }`}
                         />

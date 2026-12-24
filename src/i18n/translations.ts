@@ -199,15 +199,15 @@ export const TRANSLATIONS: Record<
       imageAltPortrait: 'Retrato editorial de corte skin fade limpio con tatuaje fino en el cuello',
     },
     craft: {
-      headingLead: 'Imperfecto.',
-      headingAccent: 'Preciso.',
-      body: 'Una silla en A Coruña. Cortes 1 a 1 y backstage sin colas.',
-      caption: 'Plancha en dos tintas.',
+      headingLead: 'Una silla.',
+      headingAccent: 'Cero prisa.',
+      body: 'Estudio privado y backstage en A Coruña. Cita 1 a 1 por chat.',
+      caption: 'Plancha en dos tintas — mueve el cursor.',
       cta: 'Servicios',
     },
     kineticBand: {
-      lineOne: 'FADE · MULLET · CROP · BACKSTAGE · ',
-      lineTwo: 'Imperfecto · Preciso · A Coruña · ',
+      lineOne: 'FADE · MULLET · CROP · VIP · ',
+      lineTwo: 'A Coruña · Estudio privado · Backstage · ',
     },
     lookbook: {
       heading: 'Cortes',
@@ -375,15 +375,15 @@ export const TRANSLATIONS: Record<
       imageAltPortrait: 'Editorial portrait showing a clean skin fade and fine-line neck tattoo',
     },
     craft: {
-      headingLead: 'Imperfect.',
-      headingAccent: 'Precise.',
-      body: 'One chair in A Coruña. 1-on-1 studio and backstage cuts.',
-      caption: 'Two-ink print plate.',
+      headingLead: 'One chair.',
+      headingAccent: 'Zero rush.',
+      body: 'Private studio and backstage cuts in A Coruña. 1-on-1 by chat.',
+      caption: 'Two-ink print plate — move cursor.',
       cta: 'Services',
     },
     kineticBand: {
-      lineOne: 'FADE · MULLET · CROP · BACKSTAGE · ',
-      lineTwo: 'Imperfect · Precise · A Coruña · ',
+      lineOne: 'FADE · MULLET · CROP · VIP · ',
+      lineTwo: 'A Coruña · Private studio · Backstage · ',
     },
     lookbook: {
       heading: 'Cuts',
