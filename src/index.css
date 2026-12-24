@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bone: #f3f1ec;
+  --stone: #e5e1d8;
+  --obsidian: #0a0a0a;
+  --charcoal: #141416;
+  --crimson: #c81e1e;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bone);
+    color: var(--obsidian);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--obsidian);
+    color: var(--bone);
+  }
+}
+
+.bg-grain {
+  background-image: radial-gradient(rgba(10, 10, 10, 0.055) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+.bg-grain-dark {
+  background-image: radial-gradient(rgba(243, 241, 236, 0.05) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+.editorial-outline {
+  -webkit-text-stroke: 1.5px #0a0a0a;
+  color: transparent;
+}
+
+.editorial-outline-light {
+  -webkit-text-stroke: 1.2px rgba(243, 241, 236, 0.85);
+  color: transparent;
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(10, 10, 10, 0.25);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(10, 10, 10, 0.55);
+}
+
+.dark-scroll::-webkit-scrollbar-thumb {
+  background: rgba(243, 241, 236, 0.25);
+}
+
+.dark-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(243, 241, 236, 0.5);
+}
+
+/* Hide scrollbars cleanly for horizontal pills/dates */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Marquee animation */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 34s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (pointer: fine) {
+  .has-custom-cursor,
+  .has-custom-cursor a,
+  .has-custom-cursor button {
+    cursor: none !important;
+  }
+}
+
+.writing-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
