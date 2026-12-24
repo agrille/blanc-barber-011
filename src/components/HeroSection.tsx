@@ -116,7 +116,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onOpenBooking })
               initial={reduced ? false : { y: '105%' }}
               animate={{ y: '0%' }}
               transition={{ duration: 0.78, ease: [0.22, 1, 0.36, 1] }}
-              className="font-display text-[clamp(2.85rem,5.2vw,5.4rem)] font-semibold uppercase leading-[0.92] tracking-[-0.04em] text-[#F2F0EB]"
+              className="font-display text-[clamp(2.85rem,5.2vw,5.4rem)] font-semibold uppercase leading-[0.92] tracking-[-0.04em] text-[#F2F0EB] drop-shadow-[0_6px_26px_rgba(7,7,8,0.85)]"
             >
               {t.firstName}
             </motion.h1>
@@ -162,7 +162,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onOpenBooking })
               initial={reduced ? false : { y: '105%' }}
               animate={{ y: '0%' }}
               transition={{ duration: 0.78, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-              className="block font-serif text-[clamp(4rem,7.8vw,7.8rem)] italic font-normal leading-[0.86] text-[#D42A35]"
+              className="block font-serif text-[clamp(4rem,7.8vw,7.8rem)] italic font-normal leading-[0.86] text-[#D42A35] drop-shadow-[0_6px_26px_rgba(7,7,8,0.85)]"
             >
               {t.lastName}
             </motion.span>
