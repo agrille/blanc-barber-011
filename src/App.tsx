@@ -10,6 +10,7 @@ import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { CraftSection } from './components/CraftSection';
 import { LookbookSection } from './components/LookbookSection';
+import { KineticInkBand } from './components/KineticInkBand';
 import { ServicesSection } from './components/ServicesSection';
 import { BackstageSection } from './components/BackstageSection';
 import { SceneSection } from './components/SceneSection';
@@ -63,7 +64,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F2EE] text-[#141210]">
+    <div className="min-h-screen bg-[#070708] text-[#F2F0EB]">
       <Navbar
         lang={lang}
         onToggleLang={setLang}
@@ -81,6 +82,7 @@ export const App: React.FC = () => {
             openBooking({ serviceId, mode: isVip ? 'vip' : 'studio' })
           }
         />
+        <KineticInkBand lang={lang} />
         <ServicesSection
           lang={lang}
           onSelectService={(serviceId, isVip) =>

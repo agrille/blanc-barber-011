@@ -10,6 +10,7 @@ import {
 } from '../config/barber';
 import { TRANSLATIONS } from '../i18n/translations';
 import { buildMessageFromStored, formatReadableDate } from '../utils/bookingMessage';
+import { RollButton } from './RollButton';
 
 interface MyBookingsModalProps {
   open: boolean;
@@ -53,7 +54,7 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: reduced ? 0 : 0.2 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#0E0C0B]/65 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-[#070708]/75 backdrop-blur-[2px]"
           />
 
           <motion.div
@@ -61,15 +62,17 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.98 }}
             transition={{ duration: 0.22 }}
-            className="relative z-10 flex max-h-[85vh] w-full max-w-[520px] flex-col rounded-[8px] bg-[#FAF9F6] text-[#141210] shadow-2xl"
+            className="relative z-10 flex max-h-[85vh] w-full max-w-[520px] flex-col border border-[#070708] bg-[#F2F0EB] text-[#070708] shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#141210]/12 px-6 py-4">
-              <h2 className="text-[1.25rem] font-[630] tracking-[-0.02em]">{t.title}</h2>
+            <div className="flex items-center justify-between bg-[#070708] px-6 py-4 text-[#F2F0EB]">
+              <h2 className="font-display text-[1.1rem] font-semibold tracking-[-0.02em]">
+                {t.title}
+              </h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label={t.close}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#141210]/70 hover:bg-[#141210]/8 hover:text-[#141210]"
+                className="inline-flex h-9 w-9 items-center justify-center border border-[#F2F0EB]/20 text-[#F2F0EB]/80 hover:border-[#F2F0EB] hover:text-[#F2F0EB]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -77,23 +80,23 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
 
             <div className="flex-1 overflow-y-auto px-6 py-5">
               {bookings.length === 0 ? (
-                <p className="py-10 text-center text-[0.95rem] text-[#5D5852]">{t.empty}</p>
+                <p className="py-10 text-center text-[0.95rem] text-[#4E4C49]">{t.empty}</p>
               ) : (
-                <ul className="divide-y divide-[#141210]/12">
+                <ul className="divide-y divide-[#070708]/14">
                   {bookings.map((booking) => {
                     const svc = BARBER_CONFIG.services.find((s) => s.id === booking.serviceId);
                     const msg = buildMessageFromStored(booking, lang);
                     return (
                       <li key={booking.id} className="py-4 first:pt-0">
                         <div className="flex items-baseline justify-between gap-3">
-                          <p className="text-[1rem] font-[600]">
+                          <p className="font-medium text-[1rem]">
                             {svc ? svc.name[lang] : booking.serviceId}
                           </p>
-                          <span className="tabular-nums text-[0.95rem] font-[600]">
+                          <span className="tabular-nums font-display text-[0.95rem] font-semibold">
                             {booking.totalPriceEur} €
                           </span>
                         </div>
-                        <p className="mt-1 tabular-nums text-[0.875rem] text-[#5D5852]">
+                        <p className="mt-1 tabular-nums text-[0.875rem] text-[#4E4C49]">
                           {formatReadableDate(booking.dateISO, lang)} · {booking.slot} ·{' '}
                           {booking.id}
                         </p>
@@ -102,7 +105,7 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
                             href={buildWhatsAppUrl(msg)}
                             target="_blank"
                             rel="noreferrer"
-                            className="font-medium underline underline-offset-4 hover:text-[#8B1E24]"
+                            className="font-medium underline underline-offset-4 hover:text-[#A61720]"
                           >
                             {t.reopenWa}
                           </a>
@@ -110,14 +113,14 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
                             href={buildTelegramUrl(msg)}
                             target="_blank"
                             rel="noreferrer"
-                            className="font-medium underline underline-offset-4 hover:text-[#8B1E24]"
+                            className="font-medium underline underline-offset-4 hover:text-[#A61720]"
                           >
                             {t.reopenTg}
                           </a>
                           <button
                             type="button"
                             onClick={() => onCancelBooking(booking.id)}
-                            className="ml-auto text-[#8B1E24] hover:underline"
+                            className="ml-auto text-[#A61720] hover:underline"
                           >
                             {t.cancel}
                           </button>
@@ -129,14 +132,10 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
               )}
             </div>
 
-            <div className="border-t border-[#141210]/12 px-6 py-4 text-right">
-              <button
-                type="button"
-                onClick={onClose}
-                className="ts-button ts-button-outline-dark"
-              >
+            <div className="border-t border-[#070708]/14 px-6 py-4 text-right">
+              <RollButton variant="outline-dark" size="sm" onClick={onClose}>
                 {t.close}
-              </button>
+              </RollButton>
             </div>
           </motion.div>
         </div>

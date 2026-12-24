@@ -39,15 +39,15 @@ export const QuickAvailabilitySection: React.FC<QuickAvailabilitySectionProps> =
   return (
     <section
       id="availability"
-      className="bg-[#FAF9F6] text-[#141210] py-20 sm:py-28 border-t border-[#141210]/12"
+      className="border-t border-[#F2F0EB]/12 bg-[#070708] py-20 text-[#F2F0EB] sm:py-28"
     >
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <h2 className="ts-title text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.05] tracking-[-0.025em]">
+            <h2 className="font-display text-[clamp(1.65rem,3vw,2.65rem)] font-semibold leading-[1.06] tracking-[-0.03em] [overflow-wrap:anywhere]">
               {t.heading}
             </h2>
-            <p className="mt-3 max-w-[34ch] text-[0.975rem] leading-[1.55] text-[#5D5852]">
+            <p className="mt-3 max-w-[34ch] text-[0.95rem] leading-[1.55] text-[#B8B9BE]">
               {t.subtitle}
             </p>
           </div>
@@ -78,24 +78,24 @@ export const QuickAvailabilitySection: React.FC<QuickAvailabilitySectionProps> =
                     key={iso}
                     type="button"
                     onClick={() => setSelectedDateISO(iso)}
-                    className={`shrink-0 min-w-[74px] rounded-[6px] border px-3 py-3 text-center transition-colors ${
+                    className={`shrink-0 min-w-[76px] border px-3 py-3 text-center transition-colors ${
                       active
-                        ? 'border-[#141210] bg-[#141210] text-[#FAF9F6]'
-                        : 'border-[#141210]/16 bg-transparent text-[#141210] hover:border-[#141210]/50'
+                        ? 'border-[#A61720] bg-[#A61720] text-[#F2F0EB]'
+                        : 'border-[#F2F0EB]/18 bg-transparent text-[#F2F0EB] hover:border-[#F2F0EB]/60'
                     }`}
                   >
-                    <span className="block text-[0.75rem] capitalize opacity-75">{weekday}</span>
-                    <span className="mt-0.5 block tabular-nums text-[1.35rem] font-[620] leading-none">
+                    <span className="block text-[0.75rem] capitalize opacity-80">{weekday}</span>
+                    <span className="mt-0.5 block tabular-nums font-display text-[1.25rem] font-semibold leading-none">
                       {dayNum}
                     </span>
-                    <span className="mt-1 block text-[0.7rem] capitalize opacity-65">{month}</span>
+                    <span className="mt-1 block text-[0.7rem] capitalize opacity-70">{month}</span>
                   </button>
                 );
               })}
             </div>
 
             {/* Period selector */}
-            <div className="mt-6 flex gap-6 border-b border-[#141210]/12">
+            <div className="mt-6 flex gap-6 border-b border-[#F2F0EB]/14">
               {(['morning', 'afternoon', 'night'] as SlotPeriod[]).map((p) => {
                 const active = period === p;
                 return (
@@ -105,8 +105,8 @@ export const QuickAvailabilitySection: React.FC<QuickAvailabilitySectionProps> =
                     onClick={() => setPeriod(p)}
                     className={`border-b-2 pb-2.5 text-[0.9rem] font-medium transition-colors ${
                       active
-                        ? 'border-[#141210] text-[#141210]'
-                        : 'border-transparent text-[#5D5852] hover:text-[#141210]'
+                        ? 'border-[#A61720] text-[#F2F0EB]'
+                        : 'border-transparent text-[#8D8E94] hover:text-[#F2F0EB]'
                     }`}
                   >
                     {t.periods[p]}
@@ -125,13 +125,15 @@ export const QuickAvailabilitySection: React.FC<QuickAvailabilitySectionProps> =
                     type="button"
                     disabled={isTaken}
                     onClick={() => onPickSlot(selectedDateISO, slot)}
-                    className={`rounded-[6px] border px-3 py-4 text-center transition-colors ${
+                    className={`border px-3 py-4 text-center transition-colors ${
                       isTaken
-                        ? 'cursor-not-allowed border-[#141210]/10 bg-[#ECE9E3]/70 text-[#5D5852]/55 line-through'
-                        : 'border-[#141210]/22 bg-[#FAF9F6] text-[#141210] hover:border-[#141210] hover:bg-[#141210] hover:text-[#FAF9F6]'
+                        ? 'cursor-not-allowed border-[#F2F0EB]/10 bg-[#121215]/70 text-[#8B8C92] line-through'
+                        : 'border-[#F2F0EB]/28 bg-[#121215] text-[#F2F0EB] hover:border-[#F2F0EB] hover:bg-[#F2F0EB] hover:text-[#070708]'
                     }`}
                   >
-                    <span className="block tabular-nums text-[1.05rem] font-[600]">{slot}</span>
+                    <span className="block tabular-nums font-display text-[1rem] font-medium">
+                      {slot}
+                    </span>
                     <span className="mt-1 block text-[0.75rem] opacity-75">
                       {isTaken ? t.taken : t.open}
                     </span>

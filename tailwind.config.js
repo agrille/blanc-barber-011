@@ -4,20 +4,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        bone: '#F4F2EE',
-        paper: '#FAF9F6',
-        carbon: '#0E0C0B',
-        charcoal: '#191614',
-        oxblood: '#8B1E24',
-        ink: '#141210',
-        stone: '#5D5852',
+        inkblack: '#070708',
+        charcoal: '#121215',
+        flash: '#F2F0EB',
+        flashalt: '#E8E5DE',
+        oxblood: '#A61720',
+        chrome: '#B8B9BE',
+        ash: '#7C7D82',
       },
       fontFamily: {
+        display: ['"Unbounded"', '"Public Sans"', 'system-ui', 'sans-serif'],
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
         sans: ['"Public Sans"', 'system-ui', '-apple-system', 'sans-serif'],
       },
       letterSpacing: {
-        title: '-0.025em',
-        display: '-0.03em',
+        title: '-0.03em',
+        display: '-0.04em',
       },
     },
   },

@@ -18,6 +18,8 @@ import {
 } from '../config/barber';
 import { TRANSLATIONS } from '../i18n/translations';
 import { buildBookingMessage, formatReadableDate } from '../utils/bookingMessage';
+import { FooterSigilMark } from './CyberSigilInk';
+import { RollButton } from './RollButton';
 
 interface BookingDrawerProps {
   open: boolean;
@@ -260,7 +262,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: reduced ? 0 : 0.22 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#0E0C0B]/65 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-[#070708]/75 backdrop-blur-[2px]"
           />
 
           <motion.div
@@ -268,23 +270,24 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             animate={reduced ? { opacity: 1 } : { x: 0 }}
             exit={reduced ? { opacity: 0 } : { x: '100%' }}
             transition={{ type: 'spring', stiffness: 360, damping: 38 }}
-            className="relative z-10 flex h-full w-full flex-col bg-[#FAF9F6] text-[#141210] shadow-2xl md:w-[540px]"
+            className="relative z-10 flex h-full w-full flex-col bg-[#F2F0EB] text-[#070708] shadow-2xl md:w-[540px]"
           >
-            {/* Header */}
-            <div className="shrink-0 border-b border-[#141210]/12 px-5 pt-5 pb-4 sm:px-7">
+            {/* Pitch-black header with oxblood step bar */}
+            <div className="shrink-0 bg-[#070708] px-5 pt-5 pb-4 text-[#F2F0EB] sm:px-7">
               <div className="flex items-center justify-between gap-4">
-                <h2 className="text-[1.35rem] font-[640] tracking-[-0.02em]">{t.title}</h2>
+                <h2 className="font-display text-[1.2rem] font-semibold tracking-[-0.025em]">
+                  {t.title}
+                </h2>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#141210]/70 transition-colors hover:bg-[#141210]/8 hover:text-[#141210]"
+                  className="inline-flex h-10 w-10 items-center justify-center border border-[#F2F0EB]/20 text-[#F2F0EB]/80 transition-colors hover:border-[#F2F0EB] hover:text-[#F2F0EB]"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              {/* Clean 4-step progress strip */}
               <div className="mt-4 grid grid-cols-4 gap-2">
                 {t.steps.map((label, idx) => {
                   const num = idx + 1;
@@ -292,20 +295,20 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                   const done = step > num;
                   return (
                     <div key={label} className="space-y-1.5">
-                      <div className="h-[2px] w-full bg-[#141210]/12">
+                      <div className="h-[2px] w-full bg-[#F2F0EB]/18">
                         <div
                           className={`h-full transition-all duration-300 ${
-                            active || done ? 'w-full bg-[#141210]' : 'w-0'
+                            active || done ? 'w-full bg-[#A61720]' : 'w-0'
                           }`}
                         />
                       </div>
                       <span
-                        className={`block truncate text-[0.75rem] ${
+                        className={`block truncate text-[0.74rem] ${
                           active
-                            ? 'font-semibold text-[#141210]'
+                            ? 'font-semibold text-[#F2F0EB]'
                             : done
-                            ? 'text-[#5D5852]'
-                            : 'text-[#5D5852]/55'
+                            ? 'text-[#B8B9BE]'
+                            : 'text-[#7C7D82]'
                         }`}
                       >
                         {label}
@@ -329,11 +332,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     className="space-y-7"
                   >
                     <div>
-                      <h3 className="text-[1.15rem] font-[620]">{t.step1Title}</h3>
-                      <p className="mt-1 text-[0.9rem] text-[#5D5852]">{t.step1Sub}</p>
+                      <h3 className="font-display text-[1.08rem] font-semibold">{t.step1Title}</h3>
+                      <p className="mt-1 text-[0.9rem] text-[#4E4C49]">{t.step1Sub}</p>
                     </div>
 
-                    <div className="divide-y divide-[#141210]/12 border-y border-[#141210]/12">
+                    <div className="divide-y divide-[#070708]/14 border-y border-[#070708]/14">
                       {BARBER_CONFIG.services.map((svc) => {
                         const selected = svc.id === serviceId;
                         return (
@@ -344,27 +347,33 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                               setServiceId(svc.id);
                               if (svc.isVipOnly) setMode('vip');
                             }}
-                            className={`flex w-full items-start justify-between gap-4 py-4 px-2 text-left transition-colors ${
-                              selected ? 'bg-[#F0EDE6]' : 'hover:bg-[#F4F2EE]/70'
+                            className={`flex w-full items-start justify-between gap-4 py-4 px-2.5 text-left transition-colors ${
+                              selected ? 'bg-[#070708] text-[#F2F0EB]' : 'hover:bg-[#E8E5DE]'
                             }`}
                           >
                             <div className="min-w-0">
-                              <p className="text-[1rem] font-[600] text-[#141210]">
-                                {svc.name[lang]}
-                              </p>
-                              <p className="mt-1 text-[0.875rem] leading-snug text-[#5D5852]">
+                              <p className="font-medium text-[0.98rem]">{svc.name[lang]}</p>
+                              <p
+                                className={`mt-1 text-[0.85rem] leading-snug ${
+                                  selected ? 'text-[#B8B9BE]' : 'text-[#4E4C49]'
+                                }`}
+                              >
                                 {svc.description[lang]}
                               </p>
                             </div>
-                            <div className="flex shrink-0 flex-col items-end gap-1.5">
-                              <span className="tabular-nums text-[1rem] font-[620]">
+                            <div className="flex shrink-0 flex-col items-end gap-1">
+                              <span className="tabular-nums font-display text-[0.95rem] font-semibold">
                                 {svc.priceEur} €
                               </span>
-                              <span className="tabular-nums text-[0.75rem] text-[#5D5852]">
+                              <span
+                                className={`tabular-nums text-[0.75rem] ${
+                                  selected ? 'text-[#B8B9BE]' : 'text-[#4E4C49]'
+                                }`}
+                              >
                                 {svc.durationMin} min
                               </span>
                               {selected && (
-                                <span className="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#141210] text-[#FAF9F6]">
+                                <span className="mt-0.5 inline-flex h-5 w-5 items-center justify-center bg-[#A61720] text-[#F2F0EB]">
                                   <Check className="h-3 w-3" />
                                 </span>
                               )}
@@ -374,9 +383,10 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       })}
                     </div>
 
-                    {/* Optional Add-ons */}
                     <div>
-                      <p className="text-[0.9rem] font-[600] text-[#141210]">{t.addonsOptional}</p>
+                      <p className="text-[0.88rem] font-semibold text-[#070708]">
+                        {t.addonsOptional}
+                      </p>
                       <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         {BARBER_CONFIG.addons.map((addon) => {
                           const checked = addonIds.includes(addon.id);
@@ -385,10 +395,10 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                               key={addon.id}
                               type="button"
                               onClick={() => toggleAddon(addon.id)}
-                              className={`flex items-center justify-between gap-2 rounded-[6px] border px-3.5 py-3 text-left transition-colors ${
+                              className={`flex items-center justify-between gap-2 border px-3.5 py-3 text-left transition-colors ${
                                 checked
-                                  ? 'border-[#141210] bg-[#141210] text-[#FAF9F6]'
-                                  : 'border-[#141210]/16 hover:border-[#141210]/50'
+                                  ? 'border-[#070708] bg-[#070708] text-[#F2F0EB]'
+                                  : 'border-[#070708]/20 hover:border-[#070708]'
                               }`}
                             >
                               <div className="min-w-0">
@@ -397,44 +407,45 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                                 </p>
                                 <p
                                   className={`tabular-nums text-[0.75rem] ${
-                                    checked ? 'text-[#FAF9F6]/75' : 'text-[#5D5852]'
+                                    checked ? 'text-[#B8B9BE]' : 'text-[#4E4C49]'
                                   }`}
                                 >
                                   +{addon.durationMin} min · +{addon.priceEur} €
                                 </p>
                               </div>
-                              {checked && <Check className="h-4 w-4 shrink-0" />}
+                              {checked && <Check className="h-4 w-4 shrink-0 text-[#A61720]" />}
                             </button>
                           );
                         })}
                       </div>
                     </div>
 
-                    {/* Location Mode */}
                     <div>
-                      <p className="text-[0.9rem] font-[600] text-[#141210]">{t.modeTitle}</p>
+                      <p className="text-[0.88rem] font-semibold text-[#070708]">{t.modeTitle}</p>
                       <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         <button
                           type="button"
                           disabled={Boolean(activeService.isVipOnly)}
                           onClick={() => setMode('studio')}
-                          className={`rounded-[6px] border p-3.5 text-left transition-colors ${
+                          className={`border p-3.5 text-left transition-colors ${
                             activeService.isVipOnly
-                              ? 'cursor-not-allowed border-[#141210]/10 opacity-45'
+                              ? 'cursor-not-allowed border-[#070708]/12 opacity-45'
                               : mode === 'studio'
-                              ? 'border-[#141210] bg-[#141210] text-[#FAF9F6]'
-                              : 'border-[#141210]/18 hover:border-[#141210]/55'
+                              ? 'border-[#070708] bg-[#070708] text-[#F2F0EB]'
+                              : 'border-[#070708]/22 hover:border-[#070708]'
                           }`}
                         >
                           <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-[0.9375rem] font-[600]">{t.modeStudioTitle}</span>
+                            <span className="text-[0.92rem] font-semibold">
+                              {t.modeStudioTitle}
+                            </span>
                             <span className="text-[0.75rem] opacity-75">{t.modeStudioPrice}</span>
                           </div>
                           <p
                             className={`mt-1 text-[0.8rem] ${
                               mode === 'studio' && !activeService.isVipOnly
-                                ? 'text-[#FAF9F6]/75'
-                                : 'text-[#5D5852]'
+                                ? 'text-[#B8B9BE]'
+                                : 'text-[#4E4C49]'
                             }`}
                           >
                             {t.modeStudioSub}
@@ -444,17 +455,17 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                         <button
                           type="button"
                           onClick={() => setMode('vip')}
-                          className={`rounded-[6px] border p-3.5 text-left transition-colors ${
+                          className={`border p-3.5 text-left transition-colors ${
                             mode === 'vip'
-                              ? 'border-[#8B1E24] bg-[#141210] text-[#FAF9F6]'
-                              : 'border-[#141210]/18 hover:border-[#141210]/55'
+                              ? 'border-[#A61720] bg-[#070708] text-[#F2F0EB]'
+                              : 'border-[#070708]/22 hover:border-[#070708]'
                           }`}
                         >
                           <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-[0.9375rem] font-[600]">{t.modeVipTitle}</span>
+                            <span className="text-[0.92rem] font-semibold">{t.modeVipTitle}</span>
                             <span
                               className={`tabular-nums text-[0.75rem] ${
-                                mode === 'vip' ? 'text-[#E39A9E]' : 'text-[#8B1E24]'
+                                mode === 'vip' ? 'text-[#E06C73]' : 'text-[#A61720]'
                               }`}
                             >
                               {activeService.isVipOnly
@@ -464,7 +475,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                           </div>
                           <p
                             className={`mt-1 text-[0.8rem] ${
-                              mode === 'vip' ? 'text-[#FAF9F6]/75' : 'text-[#5D5852]'
+                              mode === 'vip' ? 'text-[#B8B9BE]' : 'text-[#4E4C49]'
                             }`}
                           >
                             {t.modeVipSub}
@@ -476,7 +487,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                         <div className="mt-3">
                           <label
                             htmlFor="drawer-venue"
-                            className="block text-[0.85rem] font-medium text-[#141210] mb-1.5"
+                            className="mb-1.5 block text-[0.85rem] font-medium text-[#070708]"
                           >
                             {t.venueLabel}
                           </label>
@@ -486,7 +497,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                             value={venueAddress}
                             onChange={(e) => setVenueAddress(e.target.value)}
                             placeholder={t.venuePlaceholder}
-                            className="w-full rounded-[6px] border border-[#141210]/22 bg-white px-3.5 py-2.5 text-[0.9375rem] outline-none focus:border-[#141210]"
+                            className="w-full border border-[#070708]/24 bg-[#FAF9F6] px-3.5 py-2.5 text-[0.9375rem] outline-none focus:border-[#070708]"
                           />
                         </div>
                       )}
@@ -504,8 +515,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     className="space-y-6"
                   >
                     <div>
-                      <h3 className="text-[1.15rem] font-[620]">{t.step2Title}</h3>
-                      <p className="mt-1 text-[0.9rem] text-[#5D5852]">{t.step2Sub}</p>
+                      <h3 className="font-display text-[1.08rem] font-semibold">{t.step2Title}</h3>
+                      <p className="mt-1 text-[0.9rem] text-[#4E4C49]">{t.step2Sub}</p>
                     </div>
 
                     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -532,19 +543,19 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                               setSelectedSlot('');
                               setError('');
                             }}
-                            className={`shrink-0 min-w-[66px] rounded-[6px] border px-2.5 py-3 text-center transition-colors ${
+                            className={`shrink-0 min-w-[68px] border px-2.5 py-3 text-center transition-colors ${
                               active
-                                ? 'border-[#141210] bg-[#141210] text-[#FAF9F6]'
-                                : 'border-[#141210]/16 text-[#141210] hover:border-[#141210]/55'
+                                ? 'border-[#A61720] bg-[#A61720] text-[#F2F0EB]'
+                                : 'border-[#070708]/20 text-[#070708] hover:border-[#070708]'
                             }`}
                           >
-                            <span className="block text-[0.72rem] capitalize opacity-75">
+                            <span className="block text-[0.72rem] capitalize opacity-80">
                               {weekday}
                             </span>
-                            <span className="mt-0.5 block tabular-nums text-[1.25rem] font-[620] leading-none">
+                            <span className="mt-0.5 block tabular-nums font-display text-[1.15rem] font-semibold leading-none">
                               {day.getDate()}
                             </span>
-                            <span className="mt-1 block text-[0.7rem] capitalize opacity-65">
+                            <span className="mt-1 block text-[0.7rem] capitalize opacity-70">
                               {month}
                             </span>
                           </button>
@@ -552,7 +563,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       })}
                     </div>
 
-                    <div className="flex gap-6 border-b border-[#141210]/12">
+                    <div className="flex gap-6 border-b border-[#070708]/16">
                       {(['morning', 'afternoon', 'night'] as SlotPeriod[]).map((p) => (
                         <button
                           key={p}
@@ -560,8 +571,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                           onClick={() => setPeriod(p)}
                           className={`border-b-2 pb-2.5 text-[0.9rem] font-medium transition-colors ${
                             period === p
-                              ? 'border-[#141210] text-[#141210]'
-                              : 'border-transparent text-[#5D5852] hover:text-[#141210]'
+                              ? 'border-[#A61720] text-[#070708]'
+                              : 'border-transparent text-[#4E4C49] hover:text-[#070708]'
                           }`}
                         >
                           {t.periods[p]}
@@ -582,15 +593,17 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                               setSelectedSlot(slot);
                               setError('');
                             }}
-                            className={`rounded-[6px] border px-3 py-3.5 text-center transition-colors ${
+                            className={`border px-3 py-3.5 text-center transition-colors ${
                               taken
-                                ? 'cursor-not-allowed border-[#141210]/10 bg-[#ECE9E3]/70 text-[#5D5852]/55 line-through'
+                                ? 'cursor-not-allowed border-[#070708]/10 bg-[#E5E2DC] text-[#7C7D82] line-through'
                                 : active
-                                ? 'border-[#8B1E24] bg-[#8B1E24] text-[#FAF9F6]'
-                                : 'border-[#141210]/20 bg-white text-[#141210] hover:border-[#141210]'
+                                ? 'border-[#A61720] bg-[#A61720] text-[#F2F0EB]'
+                                : 'border-[#070708]/22 bg-[#FAF9F6] text-[#070708] hover:border-[#070708]'
                             }`}
                           >
-                            <span className="block tabular-nums text-[1rem] font-[600]">{slot}</span>
+                            <span className="block tabular-nums font-display text-[0.95rem] font-medium">
+                              {slot}
+                            </span>
                             <span className="mt-0.5 block text-[0.75rem] opacity-75">
                               {taken ? t.booked : active ? t.selected : `${totalDurationMin} min`}
                             </span>
@@ -600,13 +613,13 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     </div>
 
                     {selectedSlot && !occupiedSlots.has(selectedSlot) && (
-                      <p className="text-[0.9rem] text-[#35312D]">
+                      <p className="text-[0.9rem] text-[#2F2E2B]">
                         {formatReadableDate(dateISO, lang)} ·{' '}
                         <span className="tabular-nums font-semibold">{selectedSlot}</span>
                       </p>
                     )}
 
-                    {error && <p className="text-[0.875rem] font-medium text-[#8B1E24]">{error}</p>}
+                    {error && <p className="text-[0.875rem] font-medium text-[#A61720]">{error}</p>}
                   </motion.div>
                 )}
 
@@ -620,8 +633,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     className="space-y-5"
                   >
                     <div>
-                      <h3 className="text-[1.15rem] font-[620]">{t.step3Title}</h3>
-                      <p className="mt-1 text-[0.9rem] text-[#5D5852]">{t.step3Sub}</p>
+                      <h3 className="font-display text-[1.08rem] font-semibold">{t.step3Title}</h3>
+                      <p className="mt-1 text-[0.9rem] text-[#4E4C49]">{t.step3Sub}</p>
                     </div>
 
                     <div className="space-y-4">
@@ -641,7 +654,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                             setError('');
                           }}
                           placeholder={t.namePlaceholder}
-                          className="w-full rounded-[6px] border border-[#141210]/22 bg-white px-3.5 py-2.5 text-[0.95rem] outline-none focus:border-[#141210]"
+                          className="w-full border border-[#070708]/24 bg-[#FAF9F6] px-3.5 py-2.5 text-[0.95rem] outline-none focus:border-[#070708]"
                         />
                       </div>
 
@@ -662,7 +675,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                               setError('');
                             }}
                             placeholder={t.phonePlaceholder}
-                            className="w-full rounded-[6px] border border-[#141210]/22 bg-white px-3.5 py-2.5 text-[0.95rem] outline-none focus:border-[#141210]"
+                            className="w-full border border-[#070708]/24 bg-[#FAF9F6] px-3.5 py-2.5 text-[0.95rem] outline-none focus:border-[#070708]"
                           />
                         </div>
                         <div>
@@ -678,7 +691,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                             value={clientInstagram}
                             onChange={(e) => setClientInstagram(e.target.value)}
                             placeholder={t.igPlaceholder}
-                            className="w-full rounded-[6px] border border-[#141210]/22 bg-white px-3.5 py-2.5 text-[0.95rem] outline-none focus:border-[#141210]"
+                            className="w-full border border-[#070708]/24 bg-[#FAF9F6] px-3.5 py-2.5 text-[0.95rem] outline-none focus:border-[#070708]"
                           />
                         </div>
                       </div>
@@ -696,7 +709,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
                           placeholder={t.notesPlaceholder}
-                          className="w-full resize-none rounded-[6px] border border-[#141210]/22 bg-white px-3.5 py-2.5 text-[0.95rem] outline-none focus:border-[#141210]"
+                          className="w-full resize-none border border-[#070708]/24 bg-[#FAF9F6] px-3.5 py-2.5 text-[0.95rem] outline-none focus:border-[#070708]"
                         />
                       </div>
                     </div>
@@ -707,19 +720,19 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                         <button
                           type="button"
                           onClick={() => setChannel('whatsapp')}
-                          className={`rounded-[6px] border p-3.5 text-left transition-colors ${
+                          className={`border p-3.5 text-left transition-colors ${
                             channel === 'whatsapp'
-                              ? 'border-[#141210] bg-[#141210] text-[#FAF9F6]'
-                              : 'border-[#141210]/18 hover:border-[#141210]/55'
+                              ? 'border-[#070708] bg-[#070708] text-[#F2F0EB]'
+                              : 'border-[#070708]/22 hover:border-[#070708]'
                           }`}
                         >
-                          <div className="flex items-center gap-2 text-[0.95rem] font-[600]">
+                          <div className="flex items-center gap-2 text-[0.95rem] font-semibold">
                             <MessageCircle className="h-4 w-4" />
                             WhatsApp
                           </div>
                           <p
                             className={`mt-1 text-[0.78rem] ${
-                              channel === 'whatsapp' ? 'text-[#FAF9F6]/75' : 'text-[#5D5852]'
+                              channel === 'whatsapp' ? 'text-[#B8B9BE]' : 'text-[#4E4C49]'
                             }`}
                           >
                             {t.channelWhatsappSub}
@@ -729,19 +742,19 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                         <button
                           type="button"
                           onClick={() => setChannel('telegram')}
-                          className={`rounded-[6px] border p-3.5 text-left transition-colors ${
+                          className={`border p-3.5 text-left transition-colors ${
                             channel === 'telegram'
-                              ? 'border-[#141210] bg-[#141210] text-[#FAF9F6]'
-                              : 'border-[#141210]/18 hover:border-[#141210]/55'
+                              ? 'border-[#070708] bg-[#070708] text-[#F2F0EB]'
+                              : 'border-[#070708]/22 hover:border-[#070708]'
                           }`}
                         >
-                          <div className="flex items-center gap-2 text-[0.95rem] font-[600]">
+                          <div className="flex items-center gap-2 text-[0.95rem] font-semibold">
                             <Send className="h-4 w-4" />
                             Telegram
                           </div>
                           <p
                             className={`mt-1 text-[0.78rem] ${
-                              channel === 'telegram' ? 'text-[#FAF9F6]/75' : 'text-[#5D5852]'
+                              channel === 'telegram' ? 'text-[#B8B9BE]' : 'text-[#4E4C49]'
                             }`}
                           >
                             {t.channelTelegramSub}
@@ -750,7 +763,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       </div>
                     </div>
 
-                    {error && <p className="text-[0.875rem] font-medium text-[#8B1E24]">{error}</p>}
+                    {error && <p className="text-[0.875rem] font-medium text-[#A61720]">{error}</p>}
                   </motion.div>
                 )}
 
@@ -764,39 +777,33 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     className="space-y-6"
                   >
                     <div>
-                      <h3 className="text-[1.45rem] font-[640] tracking-[-0.02em]">
+                      <h3 className="font-display text-[1.25rem] font-semibold tracking-[-0.025em]">
                         {t.step4Title}
                       </h3>
-                      <p className="mt-1.5 text-[0.9375rem] leading-[1.5] text-[#5D5852]">
+                      <p className="mt-1.5 text-[0.9375rem] leading-[1.5] text-[#4E4C49]">
                         {t.step4Sub}
                       </p>
                     </div>
 
-                    {/* Clean ticket summary with subtle ink watermark */}
-                    <div className="relative overflow-hidden border-y border-[#141210]/16 bg-[#F4F2EE] p-5">
-                      <svg
-                        width="110"
-                        height="110"
-                        viewBox="0 0 110 110"
-                        fill="none"
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -right-4 -bottom-4 text-[#141210]/[0.05]"
-                      >
-                        <path d="M55 8v94M8 55h94" stroke="currentColor" strokeWidth="1.5" />
-                        <circle cx="55" cy="55" r="24" stroke="currentColor" strokeWidth="1" />
-                      </svg>
-
+                    {/* Inked flash-sheet pass with subtle fine-line cybersigil watermark */}
+                    <div className="relative overflow-hidden border border-[#070708] bg-[#FAF9F6] p-5">
+                      <FooterSigilMark
+                        size={112}
+                        className="pointer-events-none absolute -right-5 -bottom-5 text-[#070708]/[0.07]"
+                      />
                       <dl className="relative space-y-2.5 text-[0.9rem]">
                         <div className="flex justify-between gap-4">
-                          <dt className="text-[#5D5852]">{t.ticketFields.pass}</dt>
-                          <dd className="tabular-nums font-[600]">{createdBooking.id}</dd>
+                          <dt className="text-[#4E4C49]">{t.ticketFields.pass}</dt>
+                          <dd className="tabular-nums font-display font-semibold">
+                            {createdBooking.id}
+                          </dd>
                         </div>
                         <div className="flex justify-between gap-4">
-                          <dt className="text-[#5D5852]">{t.ticketFields.service}</dt>
+                          <dt className="text-[#4E4C49]">{t.ticketFields.service}</dt>
                           <dd className="font-medium text-right">{activeService.name[lang]}</dd>
                         </div>
                         <div className="flex justify-between gap-4">
-                          <dt className="text-[#5D5852]">{t.ticketFields.addons}</dt>
+                          <dt className="text-[#4E4C49]">{t.ticketFields.addons}</dt>
                           <dd className="text-right">
                             {selectedAddons.length > 0
                               ? selectedAddons.map((a) => a.name[lang]).join(', ')
@@ -804,7 +811,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                           </dd>
                         </div>
                         <div className="flex justify-between gap-4">
-                          <dt className="text-[#5D5852]">{t.ticketFields.mode}</dt>
+                          <dt className="text-[#4E4C49]">{t.ticketFields.mode}</dt>
                           <dd className="text-right">
                             {createdBooking.mode === 'vip'
                               ? t.ticketFields.modeVip
@@ -812,52 +819,53 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                           </dd>
                         </div>
                         <div className="flex justify-between gap-4">
-                          <dt className="text-[#5D5852]">{t.ticketFields.when}</dt>
+                          <dt className="text-[#4E4C49]">{t.ticketFields.when}</dt>
                           <dd className="tabular-nums font-medium text-right">
                             {formatReadableDate(createdBooking.dateISO, lang)} ·{' '}
                             {createdBooking.slot}
                           </dd>
                         </div>
                         <div className="flex justify-between gap-4">
-                          <dt className="text-[#5D5852]">{t.ticketFields.client}</dt>
+                          <dt className="text-[#4E4C49]">{t.ticketFields.client}</dt>
                           <dd className="text-right">{createdBooking.clientName}</dd>
                         </div>
-                        <div className="flex justify-between gap-4 border-t border-[#141210]/14 pt-3 text-[1.05rem]">
-                          <dt className="font-[600]">{t.ticketFields.total}</dt>
-                          <dd className="tabular-nums font-[650]">
+                        <div className="flex justify-between gap-4 border-t border-[#070708]/16 pt-3 text-[1.05rem]">
+                          <dt className="font-semibold">{t.ticketFields.total}</dt>
+                          <dd className="tabular-nums font-display font-semibold text-[#A61720]">
                             {createdBooking.totalPriceEur} €
                           </dd>
                         </div>
                       </dl>
                     </div>
 
-                    {/* Dispatch buttons */}
                     <div className="space-y-3">
-                      <a
+                      <RollButton
+                        variant="oxblood"
                         href={buildWhatsAppUrl(previewMessage)}
                         target="_blank"
                         rel="noreferrer"
-                        className="ts-button ts-button-dark w-full gap-2"
+                        icon={<MessageCircle className="h-4 w-4" />}
+                        className="w-full"
                       >
-                        <MessageCircle className="h-4 w-4" />
                         {t.sendWhatsapp}
-                      </a>
-                      <a
+                      </RollButton>
+                      <RollButton
+                        variant="outline-dark"
                         href={buildTelegramUrl(previewMessage)}
                         target="_blank"
                         rel="noreferrer"
-                        className="ts-button ts-button-outline-dark w-full gap-2"
+                        icon={<Send className="h-4 w-4" />}
+                        className="w-full"
                       >
-                        <Send className="h-4 w-4" />
                         {t.sendTelegram}
-                      </a>
+                      </RollButton>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-5 pt-1 text-[0.875rem]">
                       <button
                         type="button"
                         onClick={handleCopy}
-                        className="inline-flex items-center gap-1.5 text-[#141210] underline underline-offset-4 hover:text-[#8B1E24]"
+                        className="inline-flex items-center gap-1.5 text-[#070708] underline underline-offset-4 hover:text-[#A61720]"
                       >
                         <Copy className="h-3.5 w-3.5" />
                         {copied ? t.copied : t.copyMessage}
@@ -865,14 +873,14 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       <button
                         type="button"
                         onClick={() => downloadIcsInvite(createdBooking, activeService.name[lang])}
-                        className="inline-flex items-center gap-1.5 text-[#141210] underline underline-offset-4 hover:text-[#8B1E24]"
+                        className="inline-flex items-center gap-1.5 text-[#070708] underline underline-offset-4 hover:text-[#A61720]"
                       >
                         <Download className="h-3.5 w-3.5" />
                         {t.downloadIcs}
                       </button>
                     </div>
 
-                    <p className="text-[0.8rem] leading-relaxed text-[#5D5852]">
+                    <p className="text-[0.8rem] leading-relaxed text-[#4E4C49]">
                       {t.demoNotice}
                     </p>
                   </motion.div>
@@ -881,14 +889,14 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             </div>
 
             {/* Footer bar */}
-            <div className="shrink-0 border-t border-[#141210]/12 bg-[#FAF9F6] px-5 py-4 sm:px-7">
+            <div className="shrink-0 border-t border-[#070708]/14 bg-[#F2F0EB] px-5 py-4 sm:px-7">
               {step < 4 ? (
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-[0.75rem] text-[#5D5852]">{t.totalLabel}</p>
-                    <p className="tabular-nums text-[1.15rem] font-[640]">
+                    <p className="text-[0.75rem] text-[#4E4C49]">{t.totalLabel}</p>
+                    <p className="tabular-nums font-display text-[1.1rem] font-semibold">
                       {totalPriceEur} €{' '}
-                      <span className="text-[0.85rem] font-normal text-[#5D5852]">
+                      <span className="font-sans text-[0.85rem] font-normal text-[#4E4C49]">
                         · {totalDurationMin} min
                       </span>
                     </p>
@@ -901,18 +909,14 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                           setError('');
                           setStep((s) => s - 1);
                         }}
-                        className="px-3 py-2 text-[0.9rem] font-medium text-[#5D5852] hover:text-[#141210]"
+                        className="px-3 py-2 text-[0.9rem] font-medium text-[#4E4C49] hover:text-[#070708]"
                       >
                         {t.back}
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={handleNext}
-                      className="ts-button ts-button-dark"
-                    >
+                    <RollButton variant="dark" onClick={handleNext}>
                       {step === 3 ? t.confirm : t.continue}
-                    </button>
+                    </RollButton>
                   </div>
                 </div>
               ) : (
@@ -920,17 +924,13 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="text-[0.9rem] font-medium text-[#5D5852] hover:text-[#141210]"
+                    className="text-[0.9rem] font-medium text-[#4E4C49] hover:text-[#070708]"
                   >
                     {t.newBooking}
                   </button>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="ts-button ts-button-outline-dark"
-                  >
+                  <RollButton variant="outline-dark" size="sm" onClick={onClose}>
                     {TRANSLATIONS[lang].myBookings.close}
-                  </button>
+                  </RollButton>
                 </div>
               )}
             </div>

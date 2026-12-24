@@ -3,111 +3,123 @@
 @tailwind utilities;
 
 :root {
-  --paper-dark: #0e0c0b;
-  --ink-dark: #f2efe9;
-  --muted-dark: #a8a29a;
-  --paper-light: #f4f2ee;
-  --surface-light: #faf9f6;
-  --ink-light: #141210;
-  --muted-light: #5d5852;
-  --oxblood: #8b1e24;
-  --rule-light: rgba(20, 18, 16, 0.14);
-  --rule-dark: rgba(242, 239, 233, 0.15);
+  --inkblack: #070708;
+  --charcoal: #121215;
+  --flash: #f2f0eb;
+  --flash-alt: #e8e5de;
+  --oxblood: #a61720;
+  --chrome: #b8b9be;
+  --ash: #7c7d82;
 }
 
 html {
   scroll-behavior: smooth;
   font-family: 'Public Sans', system-ui, -apple-system, sans-serif;
-  background-color: var(--paper-light);
-  color: var(--ink-light);
+  background-color: var(--inkblack);
+  color: var(--flash);
 }
 
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   font-family: 'Public Sans', system-ui, -apple-system, sans-serif;
   text-rendering: optimizeLegibility;
 }
 
-/* Taste Skill Public Sans editorial heading helper */
-.ts-title {
-  font-family: 'Public Sans', system-ui, -apple-system, sans-serif;
-  font-weight: 630;
-  letter-spacing: -0.025em;
+/* Subtle static flash-paper grain (only on light flash-paper surfaces, never over photos) */
+.flash-grain {
+  background-color: var(--flash);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
 }
 
-/* Taste Skill outline button adapted cleanly for both light and dark surfaces */
-.ts-button {
+/* Hairline underline link draw (.m-line) */
+.m-line {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+}
+
+.m-line::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.m-line:hover::after,
+.m-line:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* Spotlight row dimming (.m-rows) */
+@media (hover: hover) and (pointer: fine) {
+  .m-rows:hover .m-row {
+    opacity: 0.36;
+  }
+  .m-rows .m-row {
+    transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .m-rows .m-row:hover,
+  .m-rows .m-row:focus-within {
+    opacity: 1;
+  }
+}
+
+/* Kinetic rolling-text + ink-wipe button */
+.roll-btn {
   position: relative;
   isolation: isolate;
-  min-height: 48px;
-  padding: 0.72rem 1.45rem;
-  border-radius: 6px;
-  font-size: 0.95rem;
-  font-weight: 560;
-  line-height: 1.2;
-  letter-spacing: normal;
-  cursor: pointer;
-  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    background-color 180ms ease-out,
-    color 180ms ease-out,
-    border-color 180ms ease-out,
-    opacity 180ms ease-out;
+  overflow: hidden;
 }
 
-.ts-button:focus-visible {
-  outline: 2px solid var(--oxblood);
-  outline-offset: 3px;
+.roll-btn-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translateY(101%);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ts-button:active:not(:disabled) {
-  transform: scale(0.985);
+.roll-btn-track {
+  display: grid;
+  overflow: hidden;
+  line-height: 1.25;
 }
 
-.ts-button-dark {
-  background-color: #141210;
-  color: #f4f2ee;
-  border: 1.5px solid #141210;
+.roll-btn-label {
+  grid-area: 1 / 1;
+  display: block;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ts-button-dark:hover:not(:disabled) {
-  background-color: #2c2724;
-  border-color: #2c2724;
+.roll-btn-label-clone {
+  transform: translateY(115%);
 }
 
-.ts-button-light {
-  background-color: #f2efe9;
-  color: #0e0c0b;
-  border: 1.5px solid #f2efe9;
+@media (hover: hover) and (pointer: fine) {
+  .roll-btn:hover:not(:disabled) .roll-btn-wipe,
+  .roll-btn:focus-visible:not(:disabled) .roll-btn-wipe {
+    transform: translateY(0%);
+  }
+  .roll-btn:hover:not(:disabled) .roll-btn-label-main,
+  .roll-btn:focus-visible:not(:disabled) .roll-btn-label-main {
+    transform: translateY(-115%);
+  }
+  .roll-btn:hover:not(:disabled) .roll-btn-label-clone,
+  .roll-btn:focus-visible:not(:disabled) .roll-btn-label-clone {
+    transform: translateY(0%);
+  }
 }
 
-.ts-button-light:hover:not(:disabled) {
-  background-color: #ffffff;
-  border-color: #ffffff;
-}
-
-.ts-button-outline-dark {
-  background-color: transparent;
-  color: #141210;
-  border: 1.5px solid rgba(20, 18, 16, 0.35);
-}
-
-.ts-button-outline-dark:hover:not(:disabled) {
-  border-color: #141210;
-  background-color: rgba(20, 18, 16, 0.04);
-}
-
-.ts-button-outline-light {
-  background-color: transparent;
-  color: #f2efe9;
-  border: 1.5px solid rgba(242, 239, 233, 0.38);
-}
-
-.ts-button-outline-light:hover:not(:disabled) {
-  border-color: #f2efe9;
-  background-color: rgba(242, 239, 233, 0.08);
+.roll-btn:active:not(:disabled) {
+  transform: scale(0.975);
 }
 
 /* Taste Skill two-ink print plate (register effect) */
@@ -118,7 +130,7 @@ body {
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  background: var(--ts-stock, var(--ts-print-paper, #f4f2ee));
+  background: var(--ts-stock, var(--ts-print-paper, #f2f0eb));
   print-color-adjust: exact;
   forced-color-adjust: none;
 }
@@ -127,12 +139,12 @@ body {
   grid-area: 1 / 1;
   display: block;
   min-width: 0;
-  background: var(--ts-ink-a, var(--ts-print-a, #12100e));
+  background: var(--ts-ink-a, var(--ts-print-a, #070708));
   mix-blend-mode: multiply;
 }
 
 .ts-ink > span + span {
-  background: var(--ts-ink-b, var(--ts-print-b, #8b1e24));
+  background: var(--ts-ink-b, var(--ts-print-b, #a61720));
 }
 
 .ts-ink > span > img {
@@ -143,20 +155,18 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .ts-ink-pull > span {
+  .ts-ink-pull .ink-layer {
     transition: transform 420ms cubic-bezier(0.15, 0.83, 0.2, 1.13);
   }
-  .ts-ink-pull:hover > span:first-child,
-  .group:hover .ts-ink-pull > span:first-child {
-    transform: translate(-1.35%, 0.35%) rotate(-0.7deg);
+  .ts-ink-pull:hover .ink-layer-a {
+    transform: translate(-1.4%, 0.4%) rotate(-0.6deg);
   }
-  .ts-ink-pull:hover > span + span,
-  .group:hover .ts-ink-pull > span + span {
-    transform: translate(1.35%, -0.35%) rotate(0.7deg);
+  .ts-ink-pull:hover .ink-layer-b {
+    transform: translate(1.4%, -0.4%) rotate(0.6deg);
   }
 }
 
-/* Hide scrollbars cleanly for horizontal date strips on mobile */
+/* Hide scrollbars cleanly for horizontal date/swipe strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -165,18 +175,15 @@ body {
   scrollbar-width: none;
 }
 
-/* Clean custom selection on dark zones */
-.dark-zone ::selection {
-  background-color: #f2efe9;
-  color: #0e0c0b;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .ts-button,
-  .ts-ink-pull > span {
+  .roll-btn-wipe,
+  .roll-btn-label,
+  .m-line::after,
+  .m-rows .m-row,
+  .ts-ink-pull .ink-layer {
     transition: none !important;
   }
 }

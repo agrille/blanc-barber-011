@@ -22,12 +22,18 @@ export const TRANSLATIONS: Record<
       imageAltPortrait: string;
     };
     craft: {
-      heading: string;
+      headingLead: string;
+      headingAccent: string;
+      headingTail: string;
       body: string;
       caption: string;
       noteOne: string;
       noteTwo: string;
       cta: string;
+    };
+    kineticBand: {
+      lineOne: string;
+      lineTwo: string;
     };
     lookbook: {
       heading: string;
@@ -212,13 +218,19 @@ export const TRANSLATIONS: Record<
       imageAltPortrait: 'Retrato editorial de corte skin fade limpio con tatuaje de línea fina en el cuello',
     },
     craft: {
-      heading: 'Una sola silla, sin esperas ni ruido.',
+      headingLead: 'Una sola silla,',
+      headingAccent: 'sin ruido',
+      headingTail: 'ni esperas.',
       body:
         'Andrew Blanco trabaja con cita previa en A Coruña: degradados limpios, mullets actuales y crops texturizados, pensados para durar bien fuera de la silla. La misma precisión se traslada a camerinos y rodajes cuando toca cortar antes de un bolo.',
-      caption: 'Lámina en dos tintas sobre estudio de skin fade lateral.',
+      caption: 'Estudio en dos tintas sobre skin fade lateral — haz hover para separar las planchas.',
       noteOne: 'Dirección exacta del estudio enviada tras confirmar tu reserva.',
       noteTwo: 'Pago en mano el día del corte. Sin registro previo.',
-      cta: 'Ver precios',
+      cta: 'Ver servicios',
+    },
+    kineticBand: {
+      lineOne: 'CORTE PRIVADO · A CORUÑA · VIP BACKSTAGE · ',
+      lineTwo: 'Línea fina, sala privada, reserva directa por chat. ',
     },
     lookbook: {
       heading: 'Cortes de referencia',
@@ -417,13 +429,19 @@ export const TRANSLATIONS: Record<
       imageAltPortrait: 'Editorial portrait showing a clean skin fade and subtle fine-line neck tattoo',
     },
     craft: {
-      heading: 'One chair, zero waiting room.',
+      headingLead: 'One chair,',
+      headingAccent: 'zero noise',
+      headingTail: 'or waiting.',
       body:
         'Andrew Blanco works strictly by appointment in A Coruña: clean skin fades, modern mullets, and textured crops built to grow out well. The same quiet focus travels to green rooms, clubs, and shoots when an artist needs a cut before going on stage.',
-      caption: 'Two-ink print plate from a side-profile skin fade study.',
+      caption: 'Two-ink study of a side-profile skin fade — hover to pull the plates apart.',
       noteOne: 'Exact studio address is shared after your appointment is confirmed.',
       noteTwo: 'Pay in person on the day of your cut. No account needed.',
-      cta: 'View prices',
+      cta: 'View services',
+    },
+    kineticBand: {
+      lineOne: 'PRIVATE CUT · A CORUÑA · VIP BACKSTAGE · ',
+      lineTwo: 'Single-needle precision, quiet room, direct chat booking. ',
     },
     lookbook: {
       heading: 'Reference cuts',
