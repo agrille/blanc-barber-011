@@ -71,7 +71,7 @@ export const CraftSection: React.FC<CraftSectionProps> = ({ lang }) => {
           {/* Precision vertical twisted ribbed & dotted micro-spine centered in gutter */}
           <AsymmetricSigilSpine
             progress={scrollYProgress}
-            className="absolute left-1/2 top-10 hidden h-[calc(100%-5rem)] w-16 -translate-x-1/2 lg:block xl:w-20"
+            className="absolute left-1/2 top-10 z-20 hidden h-[calc(100%-5rem)] w-20 -translate-x-1/2 lg:block xl:w-24"
           />
 
           <div className="relative z-10 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-12">
