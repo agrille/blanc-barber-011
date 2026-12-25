@@ -68,10 +68,10 @@ export const CraftSection: React.FC<CraftSectionProps> = ({ lang }) => {
           <span aria-hidden="true" className="absolute -bottom-px -left-px h-3.5 w-3.5 border-b border-l border-[#070708]" />
           <span aria-hidden="true" className="absolute -bottom-px -right-px h-3.5 w-3.5 border-b border-r border-[#A61720]" />
 
-          {/* Calligraphic vertical cybersigilism spine */}
+          {/* Precision vertical twisted ribbed & dotted micro-spine centered in gutter */}
           <AsymmetricSigilSpine
             progress={scrollYProgress}
-            className="absolute left-[54%] top-6 hidden h-[90%] w-32 -translate-x-1/2 opacity-90 lg:block"
+            className="absolute left-1/2 top-10 hidden h-[calc(100%-5rem)] w-16 -translate-x-1/2 lg:block xl:w-20"
           />
 
           <div className="relative z-10 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-12">

@@ -140,64 +140,144 @@ interface AsymmetricSigilSpineProps {
 }
 
 /**
- * Tall calligraphic organic cybersigil spine with forked variable-width thorns.
- * Zero 4-point star/diamond shapes.
+ * Precision vertical twisted ribbed & dotted micro-spine matching the approved
+ * dark gunmetal & oxblood divider language and the Hero's dotted geometry.
+ * Designed for #F2F0EB flash paper — zero choppy sticker crescents or 4-point stars.
  */
 export const AsymmetricSigilSpine: React.FC<AsymmetricSigilSpineProps> = ({
   progress,
   className = '',
 }) => {
   const reduced = useReducedMotion();
-  const pathLength = useTransform(progress, [0.05, 0.85], [0, 1]);
-  const scaleY = useTransform(progress, [0.02, 0.78], [0.25, 1]);
+  const rawId = useId();
+  const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const grayGradId = `spine-gray-${uid}`;
+  const redGradId = `spine-red-${uid}`;
+
+  const pathLength = useTransform(progress, [0.05, 0.48], [0, 1]);
+  const spineOpacity = useTransform(progress, [0.04, 0.36], [0.25, 1]);
+
+  const { ribs, spineD, dots } = useMemo(() => {
+    const count = 76;
+    const pts: Array<{ cx: number; y: number }> = [];
+
+    const computedRibs = Array.from({ length: count }, (_, i) => {
+      const u = i / (count - 1);
+      const y = 26 + u * 628;
+      const cx = 48 + Math.sin(u * Math.PI * 2.1 - 0.35) * 9;
+      pts.push({ cx, y });
+
+      const twist = Math.sin(u * Math.PI * 2.3 + 0.4);
+      const env = Math.pow(Math.sin(u * Math.PI), 0.58);
+      const w = (4.5 + 23 * Math.abs(twist)) * env;
+      const tilt = twist * 7.2;
+
+      const d = `M ${(cx - w).toFixed(1)} ${(y - tilt).toFixed(1)} C ${(cx - w * 0.32).toFixed(1)} ${(y + tilt * 1.35).toFixed(1)}, ${(cx + w * 0.32).toFixed(1)} ${(y - tilt * 1.35).toFixed(1)}, ${(cx + w).toFixed(1)} ${(y + tilt).toFixed(1)}`;
+
+      const isMainRed = i >= 46 && i <= 58;
+      const isEchoRed = i >= 17 && i <= 20;
+      const isRed = isMainRed || isEchoRed;
+      const peakBoost = isMainRed
+        ? 1 - Math.abs(i - 52) / 7
+        : isEchoRed
+          ? 0.65
+          : 0;
+
+      const strokeWidth = 1.1 + 1.15 * Math.abs(twist) * env + (isRed ? 0.28 * peakBoost : 0);
+      const opacity = isRed
+        ? Math.min(0.96, 0.62 + 0.34 * Math.max(env, peakBoost))
+        : 0.38 + 0.54 * env;
+
+      return {
+        key: i,
+        d,
+        isRed,
+        strokeWidth,
+        opacity,
+        dotX: twist >= 0 ? cx + w + 4.5 : cx - w - 4.5,
+        dotY: twist >= 0 ? y + tilt : y - tilt,
+        env,
+      };
+    });
+
+    const hairlineD = pts
+      .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.cx.toFixed(1)} ${p.y.toFixed(1)}`)
+      .join(' ');
+
+    const dotList = computedRibs.filter((_, idx) => idx > 4 && idx < count - 4 && idx % 4 === 0);
+
+    return { ribs: computedRibs, spineD: hairlineD, dots: dotList };
+  }, []);
 
   return (
     <motion.svg
-      viewBox="0 0 160 680"
+      viewBox="0 0 96 680"
       fill="none"
+      preserveAspectRatio="xMidYMid meet"
       aria-hidden="true"
-      style={reduced ? undefined : { scaleY, transformOrigin: '50% 0%' }}
+      style={reduced ? undefined : { opacity: spineOpacity }}
       className={`pointer-events-none ${className}`}
     >
-      <path
-        d="M82 6 C76 140, 88 225, 76 325 C64 425, 92 520, 78 674 C82 522, 72 426, 80 325 C92 225, 86 140, 82 6 Z"
-        fill="#A61720"
-        fillOpacity="0.78"
-      />
-      <path
-        d="M80 120 C36 150, 28 198, 76 244 C46 196, 52 158, 80 120 Z"
-        fill="#070708"
-        fillOpacity="0.62"
-      />
-      <path
-        d="M80 176 C126 142, 140 108, 134 62 C126 112, 110 144, 80 176 Z"
-        fill="#070708"
-        fillOpacity="0.48"
-      />
-      <path
-        d="M78 446 C34 480, 32 528, 82 574 C52 526, 52 486, 78 446 Z"
-        fill="#A61720"
-        fillOpacity="0.62"
-      />
-      <path
-        d="M80 388 C128 362, 146 332, 148 288 C134 334, 114 360, 80 388 Z"
-        fill="#070708"
-        fillOpacity="0.48"
-      />
-      <motion.path
-        d="M76 325 C34 360, 124 410, 78 468"
-        stroke="#070708"
-        strokeWidth="0.85"
-        strokeOpacity="0.52"
-        strokeLinecap="round"
-        style={reduced ? undefined : { pathLength }}
-      />
-      <path
-        d="M60 325 C76 304, 82 346, 98 320"
-        stroke="#A61720"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
+      <defs>
+        <linearGradient id={grayGradId} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#0d0d10" />
+          <stop offset="28%" stopColor="#4b4e57" />
+          <stop offset="52%" stopColor="#16171b" />
+          <stop offset="78%" stopColor="#5b5f6a" />
+          <stop offset="100%" stopColor="#0c0c0f" />
+        </linearGradient>
+        <linearGradient id={redGradId} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#630b11" />
+          <stop offset="28%" stopColor="#A61720" />
+          <stop offset="52%" stopColor="#7a0e16" />
+          <stop offset="78%" stopColor="#D42A35" />
+          <stop offset="100%" stopColor="#52080d" />
+        </linearGradient>
+      </defs>
+
+      {/* Whisper-thin continuous vertical hairline spine */}
+      {reduced ? (
+        <path
+          d={spineD}
+          stroke="#070708"
+          strokeOpacity="0.18"
+          strokeWidth="0.75"
+          strokeLinecap="round"
+        />
+      ) : (
+        <motion.path
+          d={spineD}
+          stroke="#070708"
+          strokeOpacity="0.18"
+          strokeWidth="0.75"
+          strokeLinecap="round"
+          style={{ pathLength }}
+        />
+      )}
+
+      {/* Mathematically smooth twisted horizontal S-ribs */}
+      {ribs.map((rib) => (
+        <path
+          key={rib.key}
+          d={rib.d}
+          stroke={`url(#${rib.isRed ? redGradId : grayGradId})`}
+          strokeWidth={rib.strokeWidth.toFixed(2)}
+          strokeOpacity={rib.opacity.toFixed(2)}
+          strokeLinecap="round"
+        />
+      ))}
+
+      {/* Subtle dotted registration ticks echoing the Hero's dotted matrix */}
+      {dots.map((dot) => (
+        <circle
+          key={`dot-${dot.key}`}
+          cx={dot.dotX.toFixed(1)}
+          cy={dot.dotY.toFixed(1)}
+          r="1.15"
+          fill={dot.isRed ? '#A61720' : '#070708'}
+          fillOpacity={(0.26 + dot.env * 0.44).toFixed(2)}
+        />
+      ))}
     </motion.svg>
   );
 };
