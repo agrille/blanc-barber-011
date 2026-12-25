@@ -26,8 +26,19 @@ export const LookbookSection: React.FC<LookbookSectionProps> = ({ lang, onSelect
   const reduced = useReducedMotion();
   const runwayRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(1);
+  const [mobileIndex, setMobileIndex] = useState(1);
+  const [mobileProgress, setMobileProgress] = useState(1 / 3);
 
   const items = BARBER_CONFIG.lookbook;
+
+  const handleMobileScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const max = Math.max(1, el.scrollWidth - el.clientWidth);
+    const ratio = Math.max(0, Math.min(1, el.scrollLeft / max));
+    const idx = Math.min(items.length, Math.max(1, Math.round(ratio * (items.length - 1)) + 1));
+    setMobileIndex(idx);
+    setMobileProgress(Math.max(1 / items.length, ratio));
+  };
 
   const { scrollYProgress } = useScroll({
     target: runwayRef,
@@ -114,17 +125,25 @@ export const LookbookSection: React.FC<LookbookSectionProps> = ({ lang, onSelect
         </div>
       )}
 
-      {/* Mobile / reduced-motion horizontal snap swipe gallery with subtle editorial tilt */}
+      {/* Mobile / reduced-motion horizontal snap swipe gallery with desktop-matched counter & progress bar */}
       <div className={`px-5 py-16 sm:px-8 sm:py-24 ${reduced ? '' : 'lg:hidden'}`}>
-        <h2 className="font-display text-[clamp(1.8rem,4.5vw,2.75rem)] font-semibold leading-[1.02] tracking-[-0.03em]">
-          {t.heading}
-        </h2>
+        <div className="flex items-end justify-between gap-6 border-b border-[#070708]/14 pb-3">
+          <h2 className="font-display text-[clamp(1.8rem,4.5vw,2.75rem)] font-semibold leading-[1.02] tracking-[-0.03em]">
+            {t.heading}
+          </h2>
+          <p className="tabular-nums font-display text-[1rem] font-medium text-[#070708]">
+            {mobileIndex} <span className="text-[#A61720]">/</span> {items.length}
+          </p>
+        </div>
 
-        <div className="mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto no-scrollbar pb-5">
+        <div
+          onScroll={handleMobileScroll}
+          className="mt-7 flex snap-x snap-mandatory gap-5 overflow-x-auto no-scrollbar pb-5"
+        >
           {items.map((item, idx) => (
             <article
               key={item.id}
-              className={`flex w-[82vw] max-w-[360px] shrink-0 snap-center flex-col justify-between border border-[#070708]/20 bg-[#FAF9F6] p-3 text-[#070708] ${
+              className={`flex w-[78vw] max-w-[330px] shrink-0 snap-center flex-col justify-between border border-[#070708]/20 bg-[#FAF9F6] p-3 text-[#070708] ${
                 idx % 2 === 0 ? '-rotate-[0.7deg]' : 'rotate-[0.7deg] mt-3'
               }`}
             >
@@ -156,6 +175,13 @@ export const LookbookSection: React.FC<LookbookSectionProps> = ({ lang, onSelect
               </div>
             </article>
           ))}
+        </div>
+
+        <div className="mt-3 h-[2px] w-full bg-[#070708]/14">
+          <div
+            className="h-full bg-[#A61720] transition-all duration-200"
+            style={{ width: `${Math.round(mobileProgress * 100)}%` }}
+          />
         </div>
       </div>
     </section>

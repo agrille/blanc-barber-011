@@ -294,6 +294,20 @@ export const SigilDividerFiligree: React.FC<SigilDividerFiligreeProps> = ({
       onPointerCancel={() => {
         pointerRef.current.targetHover = 0;
       }}
+      onTouchStart={(e) => {
+        const touch = e.touches[0];
+        if (touch) updatePointer(touch.clientX);
+      }}
+      onTouchMove={(e) => {
+        const touch = e.touches[0];
+        if (touch) updatePointer(touch.clientX);
+      }}
+      onTouchEnd={() => {
+        pointerRef.current.targetHover = 0;
+      }}
+      onTouchCancel={() => {
+        pointerRef.current.targetHover = 0;
+      }}
       className={`cursor-crosshair overflow-visible touch-pan-y w-full ${className}`}
     >
       {defs}
@@ -559,6 +573,20 @@ export const AsymmetricSigilSpine: React.FC<AsymmetricSigilSpineProps> = ({
         pointerRef.current.targetHover = 0;
       }}
       onPointerCancel={() => {
+        pointerRef.current.targetHover = 0;
+      }}
+      onTouchStart={(e) => {
+        const touch = e.touches[0];
+        if (!reduced && touch) updatePointer(touch.clientY);
+      }}
+      onTouchMove={(e) => {
+        const touch = e.touches[0];
+        if (!reduced && touch) updatePointer(touch.clientY);
+      }}
+      onTouchEnd={() => {
+        pointerRef.current.targetHover = 0;
+      }}
+      onTouchCancel={() => {
         pointerRef.current.targetHover = 0;
       }}
       className={`${reduced ? 'pointer-events-none' : 'cursor-crosshair overflow-visible'} ${className}`}

@@ -766,16 +766,22 @@ export const CyberSigil3DCanvas: React.FC<CyberSigil3DCanvasProps> = ({
       const aspect = width / Math.max(1, height);
       const proj = mat4Perspective((42 * Math.PI) / 180, aspect, 0.2, 24.0);
 
-      // Gentle framing pullback on portrait mobile
+      // Closer, bolder 3D circular orbital framing on portrait mobile screens
       const baseDist = variant === 'hero' ? 5.65 : 5.0;
-      const portraitPull = aspect < 1.25 ? (1.25 - aspect) * 3.1 : 0;
+      const portraitPull = aspect < 1.25 ? (1.25 - aspect) * 1.85 : 0;
       const tz = -(baseDist + portraitPull) + scrollVal * 0.6;
+      const scaleBoost =
+        variant === 'hero'
+          ? aspect < 0.85
+            ? 1.12
+            : 1.0
+          : 1.05;
 
       const rx = Math.cos(elapsedSec * 0.24) * 0.16 - my * 0.24 + scrollVal * 0.22 + 0.18;
       const ry = Math.sin(elapsedSec * 0.28) * 0.24 + mx * 0.34 + scrollVal * 0.58 + elapsedSec * 0.08;
       const rz = Math.sin(elapsedSec * 0.16) * 0.05 + scrollVal * 0.07 - 0.12;
 
-      const model = mat4Model(rx, ry, rz, tz, variant === 'hero' ? 1.0 : 1.05);
+      const model = mat4Model(rx, ry, rz, tz, scaleBoost);
 
       // Pass 1: Crisp 3D circular orbital hairlines & meridian ribs
       gl.useProgram(lp);

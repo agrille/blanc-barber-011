@@ -9,7 +9,7 @@ import {
 } from 'framer-motion';
 import type { Lang } from '../config/barber';
 import { TRANSLATIONS } from '../i18n/translations';
-import { AsymmetricSigilSpine } from './CyberSigilInk';
+import { AsymmetricSigilSpine, SigilDividerFiligree } from './CyberSigilInk';
 import { RollButton } from './RollButton';
 
 interface CraftSectionProps {
@@ -42,7 +42,7 @@ export const CraftSection: React.FC<CraftSectionProps> = ({ lang }) => {
   const inkBX = useTransform(() => scrollOffsetB.get() + smoothPX.get() * 12);
   const inkBY = useTransform(() => smoothPY.get() * 6);
 
-  const handlePlateMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handlePlatePointer = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reduced) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -74,12 +74,14 @@ export const CraftSection: React.FC<CraftSectionProps> = ({ lang }) => {
             className="absolute left-1/2 top-10 z-20 hidden h-[calc(100%-5rem)] w-20 -translate-x-1/2 lg:block xl:w-24"
           />
 
-          <div className="relative z-10 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-12">
+          <div className="relative z-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
             {/* Portrait frame */}
             <figure className="lg:col-span-5">
               <motion.div
-                onMouseMove={handlePlateMove}
-                onMouseLeave={handlePlateLeave}
+                onPointerMove={handlePlatePointer}
+                onPointerDown={handlePlatePointer}
+                onPointerLeave={handlePlateLeave}
+                onPointerCancel={handlePlateLeave}
                 style={reduced ? undefined : { rotate: plateRotate }}
                 className="mx-auto max-w-[430px] cursor-crosshair border border-[#070708]/22 bg-[#F2F0EB] p-2 lg:mx-0"
               >
@@ -105,6 +107,11 @@ export const CraftSection: React.FC<CraftSectionProps> = ({ lang }) => {
                 </span>
               </motion.div>
             </figure>
+
+            {/* Interactive horizontal ribbed blades on mobile (mirrors desktop vertical spine) */}
+            <div className="lg:hidden">
+              <SigilDividerFiligree tone="light" className="h-11" />
+            </div>
 
             {/* Minimal statement */}
             <div className="lg:col-span-5 lg:col-start-8">

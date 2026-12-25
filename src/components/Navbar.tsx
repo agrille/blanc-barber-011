@@ -105,8 +105,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
-            <div className="hidden sm:block">
-              <RollButton variant="light" size="sm" onClick={onOpenBooking}>
+            <div>
+              <RollButton variant="light" size="sm" onClick={onOpenBooking} className="px-3 text-[0.8rem] sm:px-4 sm:text-[0.875rem]">
                 {t.book}
               </RollButton>
             </div>
