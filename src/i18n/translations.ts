@@ -25,7 +25,7 @@ export const TRANSLATIONS: Record<
       headingLead: string;
       headingAccent: string;
       body: string;
-      caption: string;
+      imageAlt: string;
       cta: string;
     };
     lookbook: {
@@ -58,7 +58,6 @@ export const TRANSLATIONS: Record<
     contact: {
       heading: string;
       body: string;
-      demoNote: string;
       bookCta: string;
     };
     booking: {
@@ -96,7 +95,6 @@ export const TRANSLATIONS: Record<
       copied: string;
       downloadIcs: string;
       newBooking: string;
-      demoNotice: string;
       ticketFields: {
         pass: string;
         service: string;
@@ -162,7 +160,7 @@ export const TRANSLATIONS: Record<
       headingLead: 'Una silla.',
       headingAccent: 'Cero prisa.',
       body: 'Andrew Blanc · A Coruña. Corte privado y backstage por chat.',
-      caption: 'Plancha en dos tintas — mueve el cursor.',
+      imageAlt: 'Andrew Blanc — A Coruña',
       cta: 'Servicios',
     },
     lookbook: {
@@ -203,7 +201,6 @@ export const TRANSLATIONS: Record<
     contact: {
       heading: 'Contacto',
       body: 'A Coruña. La ubicación exacta se confirma al escribir por WhatsApp o Telegram.',
-      demoNote: 'Demo: edita WhatsApp y Telegram en src/config/barber.ts.',
       bookCta: 'Reservar cita',
     },
     booking: {
@@ -241,7 +238,6 @@ export const TRANSLATIONS: Record<
       copied: 'Copiado',
       downloadIcs: 'Guardar (.ics)',
       newBooking: 'Nueva reserva',
-      demoNotice: 'Demo local. Edita teléfono y usuario en src/config/barber.ts.',
       ticketFields: {
         pass: 'Ref.',
         service: 'Servicio',
@@ -306,7 +302,7 @@ export const TRANSLATIONS: Record<
       headingLead: 'One chair.',
       headingAccent: 'Zero rush.',
       body: 'Andrew Blanc · A Coruña. Private and backstage cuts by chat.',
-      caption: 'Two-ink print plate — move cursor.',
+      imageAlt: 'Andrew Blanc — A Coruña',
       cta: 'Services',
     },
     lookbook: {
@@ -347,7 +343,6 @@ export const TRANSLATIONS: Record<
     contact: {
       heading: 'Contact',
       body: 'A Coruña. Exact location is shared once you message on WhatsApp or Telegram.',
-      demoNote: 'Demo: edit WhatsApp & Telegram in src/config/barber.ts.',
       bookCta: 'Book cut',
     },
     booking: {
@@ -385,7 +380,6 @@ export const TRANSLATIONS: Record<
       copied: 'Copied',
       downloadIcs: 'Save (.ics)',
       newBooking: 'Book another',
-      demoNotice: 'Local demo. Edit phone & handle in src/config/barber.ts.',
       ticketFields: {
         pass: 'Ref.',
         service: 'Service',

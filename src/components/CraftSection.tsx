@@ -31,7 +31,7 @@ export const CraftSection: React.FC<CraftSectionProps> = ({ lang }) => {
   const scrollOffsetA = useTransform(scrollYProgress, [0.08, 0.52], [-14, 0]);
   const scrollOffsetB = useTransform(scrollYProgress, [0.08, 0.52], [14, 0]);
 
-  // Real-time pointer ink separation on the two-ink print plate
+  // Pointer-reactive portrait offset
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
   const smoothPX = useSpring(pointerX, { stiffness: 180, damping: 20 });
@@ -75,7 +75,7 @@ export const CraftSection: React.FC<CraftSectionProps> = ({ lang }) => {
           />
 
           <div className="relative z-10 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-12">
-            {/* Pointer-reactive two-ink print plate */}
+            {/* Portrait frame */}
             <figure className="lg:col-span-5">
               <motion.div
                 onMouseMove={handlePlateMove}
@@ -86,7 +86,7 @@ export const CraftSection: React.FC<CraftSectionProps> = ({ lang }) => {
                 <span
                   className="ts-ink"
                   role="img"
-                  aria-label={t.caption}
+                  aria-label={t.imageAlt}
                   style={
                     {
                       '--ts-print-a': '#070708',
@@ -104,9 +104,6 @@ export const CraftSection: React.FC<CraftSectionProps> = ({ lang }) => {
                   </motion.span>
                 </span>
               </motion.div>
-              <figcaption className="mt-4 text-[0.85rem] text-[#42403C]">
-                {t.caption}
-              </figcaption>
             </figure>
 
             {/* Minimal statement */}

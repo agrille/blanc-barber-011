@@ -692,10 +692,6 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                         {t.downloadIcs}
                       </button>
                     </div>
-
-                    <p className="text-[0.8rem] leading-relaxed text-[#4E4C49]">
-                      {t.demoNotice}
-                    </p>
                   </motion.div>
                 )}
               </AnimatePresence>

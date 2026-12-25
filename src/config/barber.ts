@@ -63,13 +63,12 @@ export const BARBER_CONFIG = {
   },
 
   /**
-   * DEMO CONTACT DETAILS — Replace with Andrew's real WhatsApp number
-   * (international digits only, no + or spaces) and Telegram username.
+   * Direct contact details — WhatsApp number (international digits only,
+   * no + or spaces) and Telegram username.
    */
   contact: {
     whatsappNumber: '34600000011',
     telegramUsername: 'blanc_barber011',
-    isDemoContact: true,
   },
 
   currency: '€',

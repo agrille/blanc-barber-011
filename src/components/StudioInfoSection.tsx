@@ -45,8 +45,6 @@ export const StudioInfoSection: React.FC<StudioInfoSectionProps> = ({ lang, onOp
                 {t.bookCta}
               </RollButton>
             </div>
-
-            <p className="text-[0.8rem] text-[#4E4C49]">{t.demoNote}</p>
           </div>
         </div>
       </div>
